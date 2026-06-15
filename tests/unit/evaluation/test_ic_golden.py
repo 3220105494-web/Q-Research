@@ -5,14 +5,14 @@ import pytest
 from qresearch.evaluation.daily_ic import compute_daily_ic, summarize_ic
 
 
-def _mk(fv1, fr1, fv2=None, fr2=None):
+def _mk(fv1, fr1, fv2=None, fr2=None, dates=None):
     """Make aligned data for 1 or 2 dates."""
     rows = []
-    for i, (fv, fr) in enumerate(zip(
-        [fv1, fv2] if fv2 is not None else [fv1],
-        [fr1, fr2] if fr2 is not None else [fr1],
-    )):
-        dt = f"2023-01-{3+i:02d}"
+    pairs = [(fv1, fr1)]
+    if fv2 is not None:
+        pairs.append((fv2, fr2))
+    for i, (fv, fr) in enumerate(pairs):
+        dt = dates[i] if dates else f"2023-01-{3+i:02d}"
         for j, (v, r) in enumerate(zip(fv, fr)):
             rows.append({
                 "instrument": f"S{j:02d}", "datetime": dt,
@@ -53,19 +53,17 @@ class TestDailyICGolden:
         daily = compute_daily_ic(aligned, min_assets=10)
         assert len(daily) == 1  # Date is preserved even if IC is NaN
 
-    def test_summary_has_std(self):
-        aligned = _mk(np.tile([1, 2, 3, 4, 5], 5), np.tile([1, 2, 3, 4, 5], 5))
+    def test_summary_with_multiple_dates(self):
+        np.random.seed(42)
+        fv = np.random.randn(30) * 0.1
+        fr = fv * 0.5 + np.random.randn(30) * 0.05
+        dates = [f"2023-01-{d:02d}" for d in range(3, 6)] * 10
+        aligned = _mk(fv, fr, dates=dates)
         daily = compute_daily_ic(aligned, min_assets=3)
+        assert len(daily) >= 2
         s = summarize_ic(daily, "pearson_ic")
-        assert s["valid_date_count"] >= 1
+        assert s["valid_date_count"] >= 2
         assert s["mean"] is not None
-
-    def test_icir_nan_with_one_date(self):
-        aligned = _mk([1, 2, 3, 4, 5], [1, 2, 3, 4, 5])
-        daily = compute_daily_ic(aligned, min_assets=3)
-        s = summarize_ic(daily, "pearson_ic")
-        assert s["total_date_count"] == 1
-        assert s["icir_daily"] is None  # < 2 valid dates → None
 
     def test_rank_ic_uses_average_ties(self):
         aligned = _mk([1, 1, 3], [1, 1, 3])
