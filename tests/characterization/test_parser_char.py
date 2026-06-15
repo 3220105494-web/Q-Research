@@ -3,8 +3,9 @@ These tests lock in current behavior before refactoring.
 """
 
 import pytest
+
+from alphacraft.expression.nodes import FunctionNode, NumberNode, VarNode
 from alphacraft.expression.parser import ExpressionParser
-from alphacraft.expression.nodes import VarNode, NumberNode, FunctionNode
 
 
 class TestParserCharacterization:

@@ -1,12 +1,37 @@
-# Daily Top-K Long-Short Backtest Configuration
+# Daily Top-K Long-Only Backtest Configuration
+# Phase 0.5: Updated semantics per user spec
 
-holding_period: 5
-execution_lag: 1
-transaction_cost_bps: 10
-slippage_bps: 5
-top_k_pct: 0.2
-bottom_k_pct: 0.2
-rebalance_frequency: 5
-min_volume_filter_factor: 1.0  # exclude stocks with volume < 1x median
-exclude_st: true
-exclude_suspended: true
+portfolio:
+  mode: overlapping_cohorts
+  signal_frequency_days: 1
+  holding_period_days: 5
+  cohort_weight: 0.2
+  strategy_type: long_only_topk
+
+selection:
+  top_k_pct: 0.2
+
+factor_diagnostics:
+  calculate_long_short_spread: true
+  bottom_k_pct: 0.2
+  long_short_is_executable_strategy: false
+
+cost:
+  buy_cost_bps: 5
+  sell_cost_bps: 5
+  slippage_bps: 5
+  minimum_commission: 0
+
+tradability:
+  require_trade_status_normal: true
+  require_positive_volume: true
+  min_amount: null
+  min_volume: null
+  exclude_st: true
+
+label:
+  signal_time: close
+  execution_lag_days: 1
+  entry_price: open_raw
+  exit_price: open_raw
+  holding_period_days: 5

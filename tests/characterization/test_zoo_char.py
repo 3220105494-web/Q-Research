@@ -2,8 +2,9 @@
 """
 
 import pytest
-from alphacraft.memory.zoo import FactorZoo, FactorLifecycle
+
 from alphacraft.expression.parser import ExpressionParser
+from alphacraft.memory.zoo import FactorLifecycle, FactorZoo
 
 
 class TestZooCharacterization:
@@ -31,7 +32,8 @@ class TestZooCharacterization:
         node = self.parser.parse("rank(ts_delta(close, 20))")
         fid = self.zoo.register(node, hypothesis="test")
         # Feed 22 good observations → maturity
-        import random; random.seed(0)
+        import random
+        random.seed(0)
         for _ in range(25):
             self.zoo.update_performance(fid, ic=0.04 + random.gauss(0, 0.002), icir=0.6, sharpe=1.0)
         assert self.zoo.get(fid).lifecycle == FactorLifecycle.MATURITY

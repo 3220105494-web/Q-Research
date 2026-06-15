@@ -4,23 +4,22 @@ All numerical fields are computed by deterministic tools, never by LLM.
 """
 
 from datetime import date, datetime
-from enum import Enum
-from typing import Literal, Optional
+from enum import StrEnum
+from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
-
+from pydantic import BaseModel, Field, model_validator
 
 # ═══════════════════════════════════════════════════
 # Data Schema (per Q-Research spec §11.3 and user revisions)
 # ═══════════════════════════════════════════════════
 
-class Market(str, Enum):
+class Market(StrEnum):
     CN = "CN"
     US = "US"
     DEMO = "DEMO"
 
 
-class Frequency(str, Enum):
+class Frequency(StrEnum):
     DAILY = "1d"
 
 
@@ -91,6 +90,12 @@ class ResearchRequest(BaseModel):
     max_iterations: int = Field(default=3, ge=1, le=10)
     constraints: list[str] = Field(default_factory=list)
 
+    @model_validator(mode="after")
+    def check_dates(self) -> "ResearchRequest":
+        if self.start_date >= self.end_date:
+            raise ValueError("start_date must be before end_date")
+        return self
+
 
 class FactorSpec(BaseModel):
     factor_id: str
@@ -104,6 +109,54 @@ class FactorSpec(BaseModel):
 
 
 # ═══════════════════════════════════════════════════
+# Configurations
+# ═══════════════════════════════════════════════════
+
+class CostConfig(BaseModel):
+    """Transaction cost configuration."""
+    buy_cost_bps: float = Field(default=5.0, ge=0)
+    sell_cost_bps: float = Field(default=5.0, ge=0)
+    slippage_bps: float = Field(default=5.0, ge=0)
+    minimum_commission: float = Field(default=0.0, ge=0)
+
+
+class PortfolioConfig(BaseModel):
+    """Portfolio construction configuration."""
+    mode: Literal["overlapping_cohorts"] = "overlapping_cohorts"
+    signal_frequency_days: int = Field(default=1, ge=1)
+    holding_period_days: int = Field(default=5, ge=1)
+    cohort_weight: float = Field(default=0.2, gt=0)
+    strategy_type: Literal["long_only_topk", "long_short"] = "long_only_topk"
+
+
+class SelectionConfig(BaseModel):
+    """Stock selection configuration."""
+    top_k_pct: float = Field(default=0.2, gt=0, le=1.0)
+    calculate_long_short_spread: bool = True
+    bottom_k_pct: float = Field(default=0.2, gt=0, le=1.0)
+    long_short_is_executable_strategy: bool = False
+
+
+class TradabilityConfig(BaseModel):
+    """Tradability filter configuration."""
+    require_trade_status_normal: bool = True
+    require_positive_volume: bool = True
+    min_amount: float | None = None
+    min_volume: float | None = None
+    exclude_st: bool = True
+
+
+class LabelConfig(BaseModel):
+    """How forward returns are computed for IC and strategy evaluation."""
+    signal_time: Literal["close"] = "close"
+    execution_lag_days: int = Field(default=1, ge=1)
+    entry_price: Literal["open_raw"] = "open_raw"
+    exit_price: Literal["open_raw"] = "open_raw"
+    holding_period_days: int = Field(default=5, ge=1)
+    min_valid_assets_per_day: int = Field(default=10, ge=1)
+
+
+# ═══════════════════════════════════════════════════
 # Experiment
 # ═══════════════════════════════════════════════════
 
@@ -113,23 +166,11 @@ class DateRange(BaseModel):
 
 
 class BacktestConfig(BaseModel):
-    holding_period: int = 5
-    execution_lag: int = 1
-    transaction_cost_bps: float = 10.0
-    slippage_bps: float = 5.0
-    top_k: int = 50
-    rebalance_frequency: int = 5
-    min_volume_filter: float = 0.0
-    exclude_st: bool = True
-    exclude_suspended: bool = True
-
-
-class LabelConfig(BaseModel):
-    """How forward returns are computed for IC and strategy evaluation."""
-    holding_period: int = 5
-    execution_lag: int = 1
-    price_field: str = "close_adj"
-    min_valid_assets_per_day: int = 10
+    portfolio: PortfolioConfig = PortfolioConfig()
+    selection: SelectionConfig = SelectionConfig()
+    label: LabelConfig = LabelConfig()
+    cost: CostConfig = CostConfig()
+    tradability: TradabilityConfig = TradabilityConfig()
 
 
 class ExperimentSpec(BaseModel):
@@ -147,8 +188,8 @@ class ExperimentSpec(BaseModel):
 class ExperimentResult(BaseModel):
     experiment_id: str
     status: Literal["success", "failed", "rejected"]
-    factor_metrics: dict
-    strategy_metrics: dict
+    factor_metrics: dict[str, float | None]
+    strategy_metrics: dict[str, float | None]
     risk_flags: list[str]
     artifact_paths: list[str]
     runtime_seconds: float
@@ -163,7 +204,7 @@ class ExperimentResult(BaseModel):
 # Critic
 # ═══════════════════════════════════════════════════
 
-class CriticDecision(str, Enum):
+class CriticDecision(StrEnum):
     PASS = "PASS"
     REVISE = "REVISE"
     REJECT = "REJECT"
@@ -172,7 +213,7 @@ class CriticDecision(str, Enum):
 class BlockingIssue(BaseModel):
     code: str
     message: str
-    evidence: dict
+    evidence: dict[str, float]
 
 
 class CritiqueResult(BaseModel):

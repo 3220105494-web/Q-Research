@@ -1,7 +1,6 @@
-import pytest
-from alphacraft.memory.zoo import FactorZoo
 from alphacraft.expression.parser import ExpressionParser
 from alphacraft.memory.cross_market import CrossMarketValidator
+from alphacraft.memory.zoo import FactorZoo
 
 
 class TestCrossMarketValidator:

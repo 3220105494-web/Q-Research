@@ -1,7 +1,8 @@
 import pytest
-from alphacraft.expression.parser import ExpressionParser
-from alphacraft.expression.nodes import VarNode, NumberNode, FunctionNode
+
 from alphacraft.expression.analyzer import ASTAnalyzer
+from alphacraft.expression.nodes import FunctionNode, NumberNode, VarNode
+from alphacraft.expression.parser import ExpressionParser
 
 
 class TestExpressionParser:

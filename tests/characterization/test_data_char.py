@@ -1,7 +1,6 @@
 """Characterization tests for legacy DataLoader.
 """
 
-import pytest
 from alphacraft.data import DataLoader, MarketData
 
 

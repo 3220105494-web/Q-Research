@@ -2,7 +2,7 @@
 """
 
 import numpy as np
-import pytest
+
 from alphacraft.data import DataLoader
 from alphacraft.evaluator import ExpressionEvaluator
 

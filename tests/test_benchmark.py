@@ -1,11 +1,12 @@
-import pytest
-from alphacraft.memory.zoo import FactorZoo, FactorLifecycle
-from alphacraft.expression.parser import ExpressionParser
 from alphacraft.benchmark import (
-    AcademicFactorZoo, BenchmarkComparator, FactorQualityScore,
-    compute_quality_scores, ACADEMIC_FACTORS,
+    ACADEMIC_FACTORS,
+    AcademicFactorZoo,
+    BenchmarkComparator,
+    compute_quality_scores,
 )
+from alphacraft.expression.parser import ExpressionParser
 from alphacraft.memory.crowding import CrowdingEstimator
+from alphacraft.memory.zoo import FactorLifecycle, FactorZoo
 
 
 class TestAcademicFactorZoo:

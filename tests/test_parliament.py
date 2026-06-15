@@ -1,7 +1,6 @@
-import pytest
 from unittest.mock import MagicMock
 
-from alphacraft.parliament.agents import BullAgent, BearAgent, SpeakerAgent
+from alphacraft.parliament.agents import BearAgent, BullAgent, SpeakerAgent
 from alphacraft.parliament.debate import DebateOrchestrator
 
 

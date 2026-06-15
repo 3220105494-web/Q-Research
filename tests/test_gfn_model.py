@@ -1,8 +1,8 @@
-import pytest
 import torch
+
 from alphacraft.foundry.gfn_route.env import AlphaGFN
-from alphacraft.foundry.gfn_route.model import TBModel
 from alphacraft.foundry.gfn_route.loss import trajectory_balance_loss
+from alphacraft.foundry.gfn_route.model import TBModel
 
 
 class TestTBModel:

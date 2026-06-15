@@ -1,6 +1,5 @@
-import pytest
-from alphacraft.memory.zoo import FactorZoo, FactorLifecycle
 from alphacraft.expression.parser import ExpressionParser
+from alphacraft.memory.zoo import FactorLifecycle, FactorZoo
 
 
 def _feed_observations(zoo, fid, ics, n=20):
