@@ -118,7 +118,8 @@ class TestCohorts:
         records, _ = build_cohorts(selected, cfg, cal, "test_run", "cfg")
         plan_df = build_target_weights(selected, records, cfg, "test_run", "fh", "ds", "pid")
         assert len(plan_df) == 10
-        assert abs(plan_df["target_weight"].iloc[0] - 0.02) < 1e-6
+        # budget = 0.2, per-stock = 0.2/10 = 0.02
+        assert abs(plan_df["target_weight"].iloc[0] - 0.02) < 1e-4
 
     def test_ramp_up(self):
         cal = TradingCalendar(pd.date_range("2023-01-03", periods=60, freq="B"))

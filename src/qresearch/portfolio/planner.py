@@ -20,7 +20,7 @@ def build_target_weights(
 
     for cohort in cohorts:
         sd = cohort.signal_date
-        day_data = selected_df[(selected_df["datetime"] == pd.Timestamp(sd)) & (selected_df["selected"])]
+        day_data = selected_df[(selected_df["datetime"].astype(str).str[:10] == str(sd)[:10]) & (selected_df["selected"])]
         n = len(day_data)
         if n == 0:
             continue
