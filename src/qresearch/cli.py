@@ -109,6 +109,101 @@ def run(
 
 
 @app.command()
+def factor(
+    action: str = typer.Argument(..., help="parse | validate | evaluate | list | show"),
+    expression: str = typer.Option("", help="Factor expression (canonical DSL)"),
+    dataset_id: str = typer.Option("", help="Dataset ID for evaluation"),
+    factor_hash: str = typer.Option("", help="Factor hash for show"),
+) -> None:
+    """Factor DSL commands."""
+    if action == "parse":
+        from qresearch.factors.dsl.canonicalizer import canonicalize
+        from qresearch.factors.dsl.parser import FactorParser
+        from qresearch.factors.hashing import compute_factor_hash
+        parser = FactorParser()
+        ast = parser.parse(expression)
+        canonical = canonicalize(ast)
+        fh = compute_factor_hash(ast)
+        typer.echo(f"Original:  {expression}")
+        typer.echo(f"Canonical: {canonical}")
+        typer.echo(f"Hash:      {fh}")
+        typer.echo(f"Fields:    {sorted({c.name for c in _walk_fields(ast)})}")
+        typer.echo(f"Ops:       {_ops_used(ast)}")
+        typer.echo(f"Nodes:     {ast.node_count()}, Depth: {ast.max_depth()}")
+        if parser.warnings:
+            for w in parser.warnings:
+                typer.echo(f"Warning:   {w}")
+
+    elif action == "validate":
+        from qresearch.factors.dsl.validator import validate
+        result = validate(expression)
+        typer.echo("VALID" if result.valid else "INVALID")
+        for e in result.errors: typer.echo(f"Error: {e}")
+        for w in result.warnings: typer.echo(f"Warning: {w}")
+        if result.valid:
+            typer.echo(f"Canonical: {result.canonical}")
+            typer.echo(f"Fields: {result.fields}")
+            typer.echo(f"Operators: {result.operators}")
+
+    elif action == "evaluate":
+        if not dataset_id:
+            typer.echo("Error: --dataset-id required", err=True); raise typer.Exit(1)
+        from qresearch.factors.artifacts import FactorArtifact
+        from qresearch.factors.dsl.canonicalizer import canonicalize
+        from qresearch.factors.dsl.parser import FactorParser
+        from qresearch.factors.evaluator import FactorEvaluator
+        from qresearch.factors.hashing import compute_factor_hash
+        parser = FactorParser()
+        ast = parser.parse(expression)
+        ev = FactorEvaluator()
+        df = ev.evaluate(ast, dataset_id)
+        fh = compute_factor_hash(ast)
+        canon = canonicalize(ast)
+        artifact = FactorArtifact(fh, dataset_id, expression, canon, df)
+        artifact.save()
+        typer.echo(f"Factor hash: {fh}")
+        typer.echo(f"Dataset:     {dataset_id}")
+        typer.echo(f"Rows:        {artifact.row_count}")
+        typer.echo(f"Valid:       {artifact.valid_count}")
+        typer.echo(f"Coverage:    {artifact.coverage:.2%}")
+
+    elif action == "show":
+        if not factor_hash:
+            typer.echo("Error: --factor-hash required", err=True); raise typer.Exit(1)
+        path = Path("data/artifacts") / f"{factor_hash}.meta.json"
+        if path.exists():
+            import json
+            with open(path, encoding="utf-8") as f:
+                meta = json.load(f)
+            for k, v in meta.items():
+                typer.echo(f"  {k}: {v}")
+        else:
+            typer.echo(f"No artifact found for {factor_hash}")
+
+    elif action == "list":
+        from qresearch.factors.registry import FactorRegistry
+        reg = FactorRegistry()
+        for r in reg.list_all():
+            typer.echo(f"  {r.factor_hash} [{r.status}] {r.canonical[:60]}")
+
+
+def _walk_fields(node):
+    from qresearch.factors.dsl.ast import FieldNode
+    acc = []
+    if isinstance(node, FieldNode): acc.append(node)
+    for c in node.children(): acc.extend(_walk_fields(c))
+    return acc
+
+
+def _ops_used(node):
+    from qresearch.factors.dsl.ast import FieldNode, NumberNode
+    if isinstance(node, (FieldNode, NumberNode)): return []
+    ops = [getattr(node, 'op', type(node).__name__)]
+    for c in node.children(): ops.extend(_ops_used(c))
+    return sorted(set(ops))
+
+
+@app.command()
 def report(build: str = typer.Option(..., help="Run ID to build report for")) -> None:
     """Build research report."""
     typer.echo(f"Building report for run {build}")
