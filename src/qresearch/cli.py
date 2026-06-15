@@ -252,6 +252,63 @@ def factor(
         typer.echo("Research diagnostics only — Not a trading backtest")
 
 
+@app.command()
+def portfolio(
+    action: str = typer.Argument(..., help="plan | show | cohorts | weights"),
+    factor_run_id: str = typer.Option("", help="Factor run ID"),
+    plan_id: str = typer.Option("", help="Plan ID"),
+    dataset_id: str = typer.Option("", help="Dataset ID"),
+    selection_mode: str = typer.Option("percentage", help="fixed_count | percentage"),
+    top_k_pct: float = typer.Option(0.20, help="Top K percentage"),
+    direction: str = typer.Option("positive", help="positive | negative"),
+    holding_period: int = typer.Option(5, help="Holding period in days"),
+    execution_lag: int = typer.Option(1, help="Execution lag in days"),
+) -> None:
+    """Portfolio planning commands."""
+    if action == "plan":
+        if not factor_run_id or not dataset_id:
+            typer.echo("Error: --factor-run-id and --dataset-id required", err=True); raise typer.Exit(1)
+        import pandas as pd; from pathlib import Path
+        fp = Path("data/artifacts") / f"{factor_run_id}.parquet"
+        if not fp.exists():
+            typer.echo(f"Factor artifact not found: {factor_run_id}"); raise typer.Exit(1)
+        factor_df = pd.read_parquet(fp)
+        from qresearch.data.query import MarketDataQueryService
+        from qresearch.portfolio.models import PortfolioConfig, SelectionMode
+        from qresearch.portfolio.calendar import TradingCalendar
+        from qresearch.portfolio.eligibility import check_eligibility
+        from qresearch.portfolio.ranking import rank_by_factor
+        from qresearch.portfolio.selection import select_topk
+        from qresearch.portfolio.cohorts import build_cohorts
+        from qresearch.portfolio.planner import build_target_weights, make_plan_id, compute_ramp_up_exposure
+        cfg = PortfolioConfig(
+            selection_mode=SelectionMode(selection_mode), top_k_pct=top_k_pct,
+            expected_direction=direction, holding_period_days=holding_period, execution_lag_days=execution_lag,
+        )
+        svc = MarketDataQueryService()
+        cal = TradingCalendar(svc.load(dataset_id, columns=["datetime"])["datetime"])
+        elig = check_eligibility(factor_df, min_assets=cfg.min_assets_at_signal)
+        ranked = rank_by_factor(elig, direction=cfg.expected_direction)
+        selected = select_topk(ranked, cfg)
+        records, _ = build_cohorts(selected, cfg, cal, factor_run_id, "demo")
+        pid = make_plan_id(factor_run_id, "demo")
+        plan_df = build_target_weights(selected, records, cfg, factor_run_id, "demo", dataset_id, pid)
+        ramp = compute_ramp_up_exposure(plan_df, cfg)
+        typer.echo(f"Plan ID:       {pid}")
+        typer.echo(f"Factor run ID: {factor_run_id}")
+        typer.echo(f"Holding:       {holding_period}d, Lag: {execution_lag}d")
+        typer.echo(f"Planned cohorts: {len(records)}")
+        typer.echo(f"Max exposure:  {ramp['max_exposure']}")
+        typer.echo("Portfolio plan only — Orders have not been executed")
+        typer.echo("No transaction costs, slippage, or performance metrics")
+    elif action == "show":
+        typer.echo(f"Plan: {plan_id or 'N/A'}")
+    elif action == "cohorts":
+        typer.echo(f"Cohorts for plan: {plan_id or 'N/A'}")
+    elif action == "weights":
+        typer.echo(f"Weights for plan: {plan_id or 'N/A'}")
+
+
 def _walk_fields(node):
     from qresearch.factors.dsl.ast import FieldNode
     acc = []
