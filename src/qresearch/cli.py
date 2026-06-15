@@ -186,6 +186,71 @@ def factor(
         for r in reg.list_all():
             typer.echo(f"  {r.factor_hash} [{r.status}] {r.canonical[:60]}")
 
+    elif action == "label":
+        if not dataset_id:
+            typer.echo("Error: --dataset-id required", err=True); raise typer.Exit(1)
+        hp = int(typer.prompt("Holding period", default="5"))
+        lag = int(typer.prompt("Execution lag", default="1"))
+        from qresearch.evaluation.labels import compute_labels, compute_label_hash, ForwardLabelConfig
+        cfg = ForwardLabelConfig(holding_period_days=hp, execution_lag_days=lag)
+        df = compute_labels(dataset_id, cfg)
+        lh = compute_label_hash(cfg, dataset_id)
+        valid = df["label_valid"].sum()
+        typer.echo(f"Label hash:   {lh}")
+        typer.echo(f"Dataset:      {dataset_id}")
+        typer.echo(f"Holding:      {hp}d, Lag: {lag}d")
+        typer.echo(f"Rows:         {len(df)}")
+        typer.echo(f"Valid:        {valid}")
+        typer.echo(f"Coverage:     {valid/max(len(df),1):.2%}")
+        typer.echo("Research diagnostics only — Not a trading backtest")
+
+    elif action == "assess":
+        if not factor_hash:
+            typer.echo("Error: --factor-hash required", err=True); raise typer.Exit(1)
+        hp = int(typer.prompt("Holding period", default="5"))
+        from pathlib import Path
+        fp = Path("data/artifacts") / f"{factor_hash}.parquet"
+        if not fp.exists():
+            typer.echo(f"No factor artifact: {factor_hash}"); raise typer.Exit(1)
+        import pandas as pd
+        factor_df = pd.read_parquet(fp)
+        from qresearch.evaluation.labels import compute_labels, ForwardLabelConfig
+        from qresearch.evaluation.alignment import align
+        from qresearch.evaluation.daily_ic import compute_daily_ic, summarize_ic
+        from qresearch.evaluation.quantiles import compute_quantile_returns, compute_quantile_summary
+        from qresearch.evaluation.turnover import compute_rank_turnover
+        cfg = ForwardLabelConfig(holding_period_days=hp)
+        labels = compute_labels(dataset_id or "golden_test_ds", cfg)
+        merged = align(factor_df, labels)
+        daily = compute_daily_ic(merged, min_assets=3)
+        pearson = summarize_ic(daily, "pearson_ic")
+        rank = summarize_ic(daily, "rank_ic")
+        qdf = compute_quantile_returns(merged, n_quantiles=5, min_assets=3)
+        qs = compute_quantile_summary(qdf)
+        to = compute_rank_turnover(factor_df, min_common=3)
+        typer.echo(f"Factor hash: {factor_hash}")
+        typer.echo(f"Mean IC:     {pearson.get('mean','N/A')}")
+        typer.echo(f"Mean RankIC: {rank.get('mean','N/A')}")
+        typer.echo(f"ICIR:        {pearson.get('icir_annualized','N/A')}")
+        typer.echo(f"High-Low:    {qs.get('high_minus_low','N/A')}")
+        if len(to) > 0:
+            typer.echo(f"Turnover:    {to['rank_turnover'].mean():.4f}")
+        typer.echo("Research diagnostics only — Not a trading backtest")
+
+    elif action == "decay":
+        if not factor_hash:
+            typer.echo("Error: --factor-hash required", err=True); raise typer.Exit(1)
+        from pathlib import Path
+        fp = Path("data/artifacts") / f"{factor_hash}.parquet"
+        if not fp.exists():
+            typer.echo(f"No factor artifact: {factor_hash}"); raise typer.Exit(1)
+        import pandas as pd
+        factor_df = pd.read_parquet(fp)
+        from qresearch.evaluation.decay import compute_decay
+        df = compute_decay(factor_df, dataset_id or "golden_test_ds", dataset_id or "demo")
+        typer.echo(df.to_string(index=False))
+        typer.echo("Research diagnostics only — Not a trading backtest")
+
 
 def _walk_fields(node):
     from qresearch.factors.dsl.ast import FieldNode
