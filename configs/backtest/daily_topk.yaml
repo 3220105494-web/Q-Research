@@ -1,0 +1,12 @@
+# Daily Top-K Long-Short Backtest Configuration
+
+holding_period: 5
+execution_lag: 1
+transaction_cost_bps: 10
+slippage_bps: 5
+top_k_pct: 0.2
+bottom_k_pct: 0.2
+rebalance_frequency: 5
+min_volume_filter_factor: 1.0  # exclude stocks with volume < 1x median
+exclude_st: true
+exclude_suspended: true

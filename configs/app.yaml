@@ -1,0 +1,26 @@
+# Q-Research Application Configuration
+
+research:
+  max_iterations: 3
+  max_experiments: 6
+  max_candidates_per_round: 3
+  max_llm_calls: 20
+  max_runtime_minutes: 30
+
+validation:
+  min_coverage: 0.80
+  max_factor_correlation: 0.90
+  require_execution_lag: true
+  reject_centered_rolling: true
+
+critic:
+  min_test_rank_ic: 0.01
+  max_valid_to_test_decay: 0.70
+  max_turnover: 2.0
+  max_drawdown: 0.30
+  require_cost_sensitivity: true
+
+sandbox:
+  timeout_seconds: 120
+  memory_mb: 2048
+  network_enabled: false

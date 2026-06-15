@@ -1,0 +1,32 @@
+# Q-Research Critic Rules
+# All thresholds are configurable — never hardcode in nodes.
+
+rules:
+  test_degradation:
+    description: "Test set IC degradation vs validation set"
+    max_relative_decay: 0.70  # REJECT if > 70%
+    warning_threshold: 0.50    # REVISE if > 50%
+    zero_crossing: reject      # REJECT if IC changes sign
+
+  high_correlation:
+    description: "Factor correlation with existing factors"
+    max_correlation: 0.90
+
+  cost_sensitivity:
+    description: "Strategy net return after costs"
+    gross_positive_net_negative: reject
+
+  low_coverage:
+    description: "Minimum test set coverage"
+    min_coverage: 0.80
+
+  overfitting:
+    description: "Excessive parameter search"
+    max_experiments: 30
+
+  future_leak:
+    description: "Future information in factor computation"
+    action: reject
+
+  insufficient_stocks:
+    min_assets_per_day: 10
