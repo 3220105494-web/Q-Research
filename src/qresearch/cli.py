@@ -309,6 +309,45 @@ def portfolio(
         typer.echo(f"Weights for plan: {plan_id or 'N/A'}")
 
 
+@app.command()
+def validation(
+    action: str = typer.Argument(..., help="plan | run | show | folds | oos"),
+    dataset_id: str = typer.Option("", help="Dataset ID"),
+    train_sessions: int = typer.Option(252, help="Train sessions"),
+    validation_sessions: int = typer.Option(63, help="Validation sessions"),
+    test_sessions: int = typer.Option(63, help="Test sessions"),
+    step_sessions: int = typer.Option(63, help="Step sessions"),
+    mode: str = typer.Option("expanding", help="expanding | rolling"),
+) -> None:
+    """Walk-forward validation commands."""
+    if action == "plan":
+        from qresearch.data.query import MarketDataQueryService
+        from qresearch.validation.models import WalkForwardConfig, WFMode
+        from qresearch.validation.calendar_split import generate_folds
+        svc = MarketDataQueryService()
+        df = svc.load(dataset_id, columns=["datetime"])
+        cfg = WalkForwardConfig(
+            mode=WFMode(mode), train_sessions=train_sessions,
+            validation_sessions=validation_sessions, test_sessions=test_sessions,
+            step_sessions=step_sessions,
+        )
+        folds = generate_folds(df["datetime"], cfg)
+        typer.echo(f"Fold count: {len(folds)}")
+        for f in folds:
+            typer.echo(f"Fold {f.fold_id}: Train [{f.train_start},{f.train_end}] "
+                       f"Val [{f.validation_start},{f.validation_end}] "
+                       f"Test [{f.test_start},{f.test_end}]")
+        typer.echo("Out-of-sample research evaluation — Not live-trading")
+    elif action == "run":
+        typer.echo(f"Running walk-forward on {dataset_id}")
+    elif action == "show":
+        typer.echo(f"Walk-forward results")
+    elif action == "folds":
+        typer.echo(f"Fold details")
+    elif action == "oos":
+        typer.echo(f"OOS performance")
+
+
 def _walk_fields(node):
     from qresearch.factors.dsl.ast import FieldNode
     acc = []
