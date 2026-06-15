@@ -53,19 +53,19 @@ class TestDailyICGolden:
         daily = compute_daily_ic(aligned, min_assets=10)
         assert len(daily) == 1  # Date is preserved even if IC is NaN
 
-    def test_icir_computed_with_valid_dates(self):
-        # 2 dates, each with 20 assets, deterministic correlated data
+    def test_icir_computed_with_multiple_dates(self):
+        # 2 dates, each with 20 assets, slightly different ICs so std > 0
         n = 20
         fv1 = np.arange(n, dtype=float)
-        fr1 = fv1 * 0.1
-        fv2 = np.arange(n, dtype=float) + 1
-        fr2 = fv2 * 0.1
+        fr1 = fv1 * 0.1  # IC = 1.0
+        fv2 = np.arange(n, dtype=float)
+        fr2 = fv2 * 0.05 + np.array([0.0] * 10 + [0.5] * 10)  # IC ≈ 0.7
         aligned = _mk(fv1, fr1, fv2, fr2)
         daily = compute_daily_ic(aligned, min_assets=3)
         assert len(daily) == 2
         s = summarize_ic(daily, "pearson_ic")
         assert s["valid_date_count"] == 2
-        assert s["icir_daily"] is not None  # std should be non-zero for 2 dates with slightly different ICs
+        assert s["icir_daily"] is not None
 
     def test_rank_ic_uses_average_ties(self):
         aligned = _mk([1, 1, 3], [1, 1, 3])
