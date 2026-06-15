@@ -83,6 +83,52 @@ class TestSelection:
         assert not df["eligible"].any()
 
 
+class TestCalendar:
+    def test_shift_boundary(self):
+        cal = TradingCalendar(pd.date_range("2023-01-03", periods=5, freq="B"))
+        assert cal.shift(pd.Timestamp("2023-01-03").date(), 6) is None  # beyond end
+
+    def test_contains(self):
+        cal = TradingCalendar(pd.date_range("2023-01-03", periods=5, freq="B"))
+        assert cal.contains(pd.Timestamp("2023-01-03").date())
+        assert not cal.contains(pd.Timestamp("2023-01-01").date())  # weekend
+
+    def test_insufficient_future(self):
+        cal = TradingCalendar(pd.date_range("2023-01-03", periods=3, freq="B"))
+        entry = cal.shift(pd.Timestamp("2023-01-03").date(), 1)
+        assert entry is not None
+        exit_d = cal.shift(pd.Timestamp("2023-01-03").date(), 10)
+        assert exit_d is None
+
+
+class TestEligibility:
+    def test_percentage_selection(self):
+        df = _make_factor({
+            "instrument": [f"S{i}" for i in range(25)],
+            "datetime": ["2023-01-03"] * 25,
+            "factor_value": list(range(25, 0, -1)),
+            "eligible": True,
+        })
+        ranked = rank_by_factor(df)
+        cfg = PortfolioConfig(selection_mode=SelectionMode("percentage"), top_k_pct=0.20, top_k=None,
+                              min_assets_at_signal=3)
+        result = select_topk(ranked, cfg)
+        assert result["selected"].sum() >= 5  # ceil(25 * 0.2) = 5
+
+    def test_stable_instrument_tie(self):
+        df = _make_factor({
+            "instrument": ["A", "B", "C", "D"],
+            "datetime": ["2023-01-03"] * 4,
+            "factor_value": [5.0, 5.0, 5.0, 4.0],
+            "eligible": True,
+        })
+        ranked = rank_by_factor(df)
+        cfg = PortfolioConfig(selection_mode=SelectionMode("fixed_count"), top_k=2, top_k_pct=None,
+                              min_assets_at_signal=3, tie_policy=TiePolicy.STABLE_INSTRUMENT)
+        result = select_topk(ranked, cfg)
+        assert result["selected"].sum() == 2  # exactly 2, ties broken by instrument order
+
+
 class TestCohorts:
     def test_entry_exit_dates(self):
         cal = TradingCalendar(pd.date_range("2023-01-03", periods=30, freq="B"))
