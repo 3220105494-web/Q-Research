@@ -66,9 +66,9 @@ class TestParquetIntegration:
         })
         df.to_parquet(tmp / "test.parquet", index=False)
 
-        from qresearch.data.adapters.local_parquet import LocalParquetAdapter as PA
+        from qresearch.data.adapters.local_parquet import LocalParquetAdapter
         catalog = DataCatalog()
-        catalog.register("local_parquet", PA())
+        catalog.register("local_parquet", LocalParquetAdapter())
         req = IngestRequest(
             source="local_parquet", path=tmp,
             column_mapping={"code": "instrument", "date": "datetime"},
