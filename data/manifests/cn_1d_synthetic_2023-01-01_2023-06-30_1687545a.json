@@ -1,0 +1,60 @@
+{
+  "dataset_id": "cn_1d_synthetic_2023-01-01_2023-06-30_1687545a",
+  "schema_version": "1.0.0",
+  "source": "synthetic",
+  "source_version": null,
+  "market": "CN",
+  "frequency": "1d",
+  "price_adjustment": "raw",
+  "requested_instruments": [],
+  "actual_instruments": [
+    "SYNTH0000",
+    "SYNTH0001",
+    "SYNTH0002",
+    "SYNTH0003",
+    "SYNTH0004",
+    "SYNTH0005",
+    "SYNTH0006",
+    "SYNTH0007",
+    "SYNTH0008",
+    "SYNTH0009",
+    "SYNTH0010",
+    "SYNTH0011",
+    "SYNTH0012",
+    "SYNTH0013",
+    "SYNTH0014",
+    "SYNTH0015",
+    "SYNTH0016",
+    "SYNTH0017",
+    "SYNTH0018",
+    "SYNTH0019"
+  ],
+  "start_date": "2023-01-02",
+  "end_date": "2023-06-30",
+  "row_count": 2600,
+  "instrument_count": 20,
+  "trading_date_count": 130,
+  "raw_snapshot_paths": [
+    "data\\raw\\source=synthetic\\cn_1d_synthetic_2023-01-01_2023-06-30_1687545a_raw.parquet"
+  ],
+  "normalized_paths": [
+    "data\\normalized\\market=CN\\frequency=1d\\year=2023\\cn_1d_synthetic_2023-01-01_2023-06-30_1687545a.parquet"
+  ],
+  "file_hashes": {
+    "data\\normalized\\market=CN\\frequency=1d\\year=2023\\cn_1d_synthetic_2023-01-01_2023-06-30_1687545a.parquet": "69babc25bf764216"
+  },
+  "dataset_hash": "729f7b78ba433090",
+  "query_parameters": {
+    "start": "2023-01-01",
+    "end": "2023-06-30"
+  },
+  "quality_summary": {
+    "passes": true,
+    "blocking": 0,
+    "errors": 0,
+    "warnings": 2
+  },
+  "availability_assumption": "available after session close",
+  "synthetic": true,
+  "created_at": "2026-06-16T04:40:15.897021"
+}

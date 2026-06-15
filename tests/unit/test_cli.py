@@ -19,5 +19,5 @@ def test_init():
 
 
 def test_data_validate():
-    result = runner.invoke(app, ["data", "validate", "--source", "local-parquet"])
-    assert result.exit_code == 0
+    result = runner.invoke(app, ["data", "validate", "--dataset-id", "test-ds"])
+    assert result.exit_code == 1  # No such dataset, but CLI runs

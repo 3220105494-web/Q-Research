@@ -1,5 +1,10 @@
-"""Q-Research CLI — Phase 0.5 skeleton."""
+"""Q-Research CLI — Phase 1A data commands."""
+from datetime import date
+from pathlib import Path
+
 import typer
+
+from qresearch.data.catalog import DataCatalog, IngestRequest
 
 app = typer.Typer(
     name="qresearch",
@@ -16,15 +21,80 @@ def init(name: str = typer.Option("default", help="Project name")) -> None:
 
 @app.command()
 def data(
-    action: str = typer.Argument(..., help="ingest | validate"),
-    source: str = typer.Option("local-parquet", help="Data source"),
-    path: str = typer.Option("", help="Path to data"),
+    action: str = typer.Argument(..., help="ingest | validate | inspect | list"),
+    source: str = typer.Option("synthetic", help="Data source adapter"),
+    path: str = typer.Option("", help="Path to input file/dir"),
+    market: str = typer.Option("CN", help="Market code"),
+    frequency: str = typer.Option("1d", help="Data frequency"),
+    start: str = typer.Option("2023-01-01", help="Start date"),
+    end: str = typer.Option("2024-12-31", help="End date"),
+    instruments: str = typer.Option("", help="Comma-separated instrument codes"),
+    price_adjustment: str = typer.Option("raw", help="raw | qfq"),
+    dataset_id: str = typer.Option("", help="Dataset ID for validate/inspect"),
+    encoding: str = typer.Option("utf-8", help="File encoding for CSV"),
 ) -> None:
     """Data management commands."""
+    catalog = DataCatalog()
+
+    # Register adapters
+    from qresearch.data.adapters.local_csv import LocalCSVAdapter
+    from qresearch.data.adapters.local_parquet import LocalParquetAdapter
+    from qresearch.data.adapters.synthetic import SyntheticDataAdapter
+    catalog.register("synthetic", SyntheticDataAdapter())
+    catalog.register("local_csv", LocalCSVAdapter())
+    catalog.register("local_parquet", LocalParquetAdapter())
+    # baostock optional
+    try:
+        from qresearch.data.adapters.baostock import BaoStockAdapter
+        catalog.register("baostock", BaoStockAdapter())
+    except ImportError:
+        pass
+
     if action == "ingest":
-        typer.echo(f"Ingesting data from {source}:{path}")
+        req = IngestRequest(
+            source=source, market=market, frequency=frequency,
+            start=date.fromisoformat(start), end=date.fromisoformat(end),
+            instruments=[i.strip() for i in instruments.split(",") if i.strip()],
+            path=Path(path) if path else None, encoding=encoding,
+            price_adjustment=price_adjustment,
+        )
+        manifest = catalog.ingest(req)
+        typer.echo(f"Ingested: {manifest.dataset_id}")
+        typer.echo(f"  Source: {manifest.source}" + (" [SYNTHETIC]" if manifest.synthetic else ""))
+        typer.echo(f"  Rows: {manifest.row_count}")
+        typer.echo(f"  Instruments: {manifest.instrument_count}")
+        typer.echo(f"  Dates: {manifest.trading_date_count}")
+        typer.echo(f"  Range: {manifest.start_date} to {manifest.end_date}")
+        typer.echo(f"  Quality: {'PASS' if manifest.quality_summary.get('passes') else 'FAIL'}")
+        typer.echo(f"  Hash: {manifest.dataset_hash}")
+
     elif action == "validate":
-        typer.echo("Validating dataset")
+        if not dataset_id:
+            typer.echo("Error: --dataset-id required for validate", err=True)
+            raise typer.Exit(1)
+        report = catalog.validate(dataset_id)
+        typer.echo(f"Dataset: {dataset_id}")
+        typer.echo(f"  Passes: {report.get('passes', 'unknown')}")
+
+    elif action == "inspect":
+        if not dataset_id:
+            typer.echo("Error: --dataset-id required for inspect", err=True)
+            raise typer.Exit(1)
+        from qresearch.data.query import MarketDataQueryService
+        svc = MarketDataQueryService()
+        info = svc.dataset_info(dataset_id)
+        for k, v in info.items():
+            typer.echo(f"  {k}: {v}")
+
+    elif action == "list":
+        from qresearch.data.query import MarketDataQueryService
+        svc = MarketDataQueryService()
+        datasets = svc.list_datasets()
+        if datasets:
+            for ds in datasets:
+                typer.echo(f"  {ds}")
+        else:
+            typer.echo("  No datasets found")
 
 
 @app.command()
