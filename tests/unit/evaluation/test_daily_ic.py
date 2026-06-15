@@ -27,21 +27,26 @@ class TestDailyIC:
         daily = compute_daily_ic(aligned, min_assets=10)
         assert daily["status"].iloc[0] == "INSUFFICIENT_ASSETS"
 
-    def test_summary_mean(self):
-        aligned = _make_aligned(np.array([1.0, 2.0, 3.0, 4.0, 5.0] * 5),
-                                np.linspace(0.01, 0.05, 25))
+    def test_summary_with_multiple_dates(self):
+        np.random.seed(42)
+        fv = np.random.randn(30) * 0.1
+        fr = fv * 0.5 + np.random.randn(30) * 0.05
+        dates = [f"2023-01-{d:02d}" for d in range(3, 6)] * 10
+        aligned = _make_aligned(fv, fr, dates=dates)
         daily = compute_daily_ic(aligned, min_assets=3)
-        assert len(daily) >= 1
+        assert len(daily) >= 2
         s = summarize_ic(daily, "pearson_ic")
-        assert s["valid_date_count"] >= 1
+        assert s["valid_date_count"] >= 2
         assert s["mean"] is not None
 
 
-def _make_aligned(fv, fr):
+def _make_aligned(fv, fr, dates=None):
     n = len(fv)
+    if dates is None:
+        dates = ["2023-01-03"] * n
     return pd.DataFrame({
         "instrument": [f"S{i:02d}" for i in range(n)],
-        "datetime": ["2023-01-03"] * n,
+        "datetime": dates,
         "factor_value": fv,
         "forward_return": fr,
         "factor_valid": True,
