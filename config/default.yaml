@@ -1,0 +1,31 @@
+llm:
+  provider: deepseek
+  model: deepseek-chat
+  api_key: ${oc.env:OPENAI_API_KEY,???}
+  base_url: https://api.deepseek.com
+  temperature: 0.3
+
+foundry:
+  max_iterations: 5
+  max_factors_per_iteration: 3
+
+parliament:
+  max_debate_rounds: 3
+  models:
+    bull: gpt-4o
+    bear: gpt-4o
+    speaker: gpt-4o
+
+zoo:
+  max_size: 1000
+  similarity_threshold: 8
+  decay_warning_ic: 0.015
+
+backtest:
+  market: csi300
+  train_start: "2020-01-01"
+  train_end: "2022-12-31"
+  val_start: "2023-01-01"
+  val_end: "2024-12-31"
+
+output_dir: ./outputs

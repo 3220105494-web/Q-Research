@@ -1,0 +1,32 @@
+[project]
+name = "alphacraft"
+version = "0.1.0"
+description = "Multi-agent factor mining and evaluation system"
+requires-python = ">=3.12"
+dependencies = [
+    "langgraph>=0.3.0",
+    "langchain-core>=0.3.0",
+    "langchain-openai>=0.3.0",
+    "pydantic>=2.0",
+    "pyparsing>=3.1",
+    "typer>=0.15",
+    "numpy>=1.26",
+    "pandas>=2.0",
+    "networkx>=3.0",
+]
+
+[project.optional-dependencies]
+qlib = ["pyqlib>=0.9"]
+
+[project.scripts]
+alphacraft = "alphacraft.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/alphacraft"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
