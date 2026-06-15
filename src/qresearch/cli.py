@@ -32,6 +32,7 @@ def data(
     price_adjustment: str = typer.Option("raw", help="raw | qfq"),
     dataset_id: str = typer.Option("", help="Dataset ID for validate/inspect"),
     encoding: str = typer.Option("utf-8", help="File encoding for CSV"),
+    seed: int = typer.Option(42, help="Random seed for synthetic data"),
 ) -> None:
     """Data management commands."""
     catalog = DataCatalog()
@@ -57,16 +58,16 @@ def data(
             instruments=[i.strip() for i in instruments.split(",") if i.strip()],
             path=Path(path) if path else None, encoding=encoding,
             price_adjustment=price_adjustment,
+            synthetic_config={"seed": seed},
         )
         manifest = catalog.ingest(req)
-        typer.echo(f"Ingested: {manifest.dataset_id}")
-        typer.echo(f"  Source: {manifest.source}" + (" [SYNTHETIC]" if manifest.synthetic else ""))
-        typer.echo(f"  Rows: {manifest.row_count}")
-        typer.echo(f"  Instruments: {manifest.instrument_count}")
-        typer.echo(f"  Dates: {manifest.trading_date_count}")
-        typer.echo(f"  Range: {manifest.start_date} to {manifest.end_date}")
-        typer.echo(f"  Quality: {'PASS' if manifest.quality_summary.get('passes') else 'FAIL'}")
-        typer.echo(f"  Hash: {manifest.dataset_hash}")
+        typer.echo(f"Dataset ID:    {manifest.dataset_id}")
+        typer.echo(f"Source:        {manifest.source}" + (" [SYNTHETIC]" if manifest.synthetic else ""))
+        typer.echo(f"Rows:          {manifest.row_count}")
+        typer.echo(f"Instruments:   {manifest.instrument_count}")
+        typer.echo(f"Date range:    {manifest.start_date} to {manifest.end_date}")
+        typer.echo(f"Content hash:  {manifest.dataset_hash}")
+        typer.echo(f"Quality:       {'PASS' if manifest.quality_summary.get('passes') else 'FAIL'}")
 
     elif action == "validate":
         if not dataset_id:
