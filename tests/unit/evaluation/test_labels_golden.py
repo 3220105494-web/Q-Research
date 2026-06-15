@@ -91,7 +91,8 @@ class TestAlignment:
         fv = pd.DataFrame({"instrument": ["A", "A"], "datetime": pd.to_datetime(["2023-01-03", "2023-01-03"]),
                            "factor_value": [1.0, 2.0]})
         lb = pd.DataFrame({"instrument": ["A"], "datetime": pd.to_datetime(["2023-01-03"]),
-                           "forward_return": [0.05], "label_valid": True})
+                           "forward_return": [0.05], "label_valid": True,
+                           "invalid_reason": None})
         from qresearch.evaluation.alignment import align
         merged = align(fv, lb)
         assert len(merged) >= 2

@@ -64,8 +64,8 @@ class TestDailyICGolden:
         aligned = _mk([1, 2, 3, 4, 5], [1, 2, 3, 4, 5])
         daily = compute_daily_ic(aligned, min_assets=3)
         s = summarize_ic(daily, "pearson_ic")
-        assert s["valid_date_count"] == 1
-        assert s["icir_daily"] is None
+        assert s["total_date_count"] == 1
+        assert s["icir_daily"] is None  # < 2 valid dates → None
 
     def test_rank_ic_uses_average_ties(self):
         aligned = _mk([1, 1, 3], [1, 1, 3])
