@@ -67,6 +67,7 @@ def data(
         typer.echo(f"Instruments:   {manifest.instrument_count}")
         typer.echo(f"Date range:    {manifest.start_date} to {manifest.end_date}")
         typer.echo(f"Content hash:  {manifest.dataset_hash}")
+        typer.echo(f"Manifest hash: {manifest.manifest_hash}")
         typer.echo(f"Quality:       {'PASS' if manifest.quality_summary.get('passes') else 'FAIL'}")
 
     elif action == "validate":

@@ -1,0 +1,2 @@
+instrument,datetime,open_raw,high_raw,low_raw,close_raw,volume
+000001,2023-01-03,N/A,12.0,9.0,10.5,1e6

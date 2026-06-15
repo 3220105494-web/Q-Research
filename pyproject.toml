@@ -44,6 +44,7 @@ addopts = "--ignore=tests/test_gfn_env.py --ignore=tests/test_gfn_model.py --ign
 "tests/test_parliament.py" = ["E501"]
 "tests/test_gfn_model.py" = ["N802"]
 "tests/test_benchmark.py" = ["E501"]
+"tests/unit/data/test_baostock_fake.py" = ["E702", "E701"]
 
 [tool.ruff]
 line-length = 120

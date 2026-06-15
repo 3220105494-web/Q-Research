@@ -32,6 +32,7 @@ class DatasetManifest(BaseModel):
     dataset_hash: str = ""
     query_parameters: dict = Field(default_factory=dict)
     quality_summary: dict = Field(default_factory=dict)
+    manifest_hash: str = ""
     availability_assumption: str = "available after session close"
     synthetic: bool = False
     created_at: datetime = Field(default_factory=datetime.now)
@@ -67,6 +68,15 @@ def build_manifest(
 
     instruments = sorted(df["instrument"].unique().tolist()) if "instrument" in df.columns else []
 
+    # Compute manifest hash from stable fields (excludes created_at, absolute paths)
+    from qresearch.data.hashing import hash_strings
+    rcount = len(df)
+    manifest_hash = hash_strings(
+        dataset_id, str(source), str(source_version or ""), market, frequency,
+        price_adjustment, str(rcount), str(len(instruments)),
+        content_hash,
+    )
+
     return DatasetManifest(
         dataset_id=dataset_id,
         source=source,
@@ -84,6 +94,7 @@ def build_manifest(
         normalized_paths=normalized_paths,
         file_hashes=file_hashes,
         dataset_hash=content_hash,
+        manifest_hash=manifest_hash,
         query_parameters=query_params,
         quality_summary={
             "passes": quality_report.passes,

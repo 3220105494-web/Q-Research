@@ -1,0 +1,2 @@
+instrument,datetime,open_adj,high_adj,low_adj,close_adj,volume
+000001,2023-01-03,100.0,120.0,90.0,105.0,1000000.0

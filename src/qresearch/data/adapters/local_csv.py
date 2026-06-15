@@ -22,14 +22,16 @@ class LocalCSVAdapter:
         last_err = None
         for enc in encodings:
             try:
-                df = pd.read_csv(request.path, encoding=enc)
+                df = pd.read_csv(request.path, encoding=enc, dtype=str, keep_default_na=False)
                 break
-            except UnicodeDecodeError as e:
+            except (UnicodeDecodeError, pd.errors.ParserError, pd.errors.EmptyDataError) as e:
                 last_err = e
                 continue
 
         if df is None:
-            raise IngestError(f"Failed to read CSV with encodings {encodings}: {last_err}")
+            raise IngestError(f"Failed to read CSV: {last_err}")
+        if len(df) == 0:
+            raise IngestError("CSV file contains no data rows")
 
         # Apply column mapping
         if request.column_mapping:
@@ -41,9 +43,8 @@ class LocalCSVAdapter:
         if missing:
             raise IngestError(f"Missing required columns after mapping: {missing}")
 
-        # Convert types
+        # Convert types — instrument stays string, datetime parsed, others numeric
         df["datetime"] = pd.to_datetime(df["datetime"], errors="coerce")
-        df["instrument"] = df["instrument"].astype(str)
         for col in df.columns:
             if col not in ["instrument", "datetime"]:
                 df[col] = pd.to_numeric(df[col], errors="coerce")
