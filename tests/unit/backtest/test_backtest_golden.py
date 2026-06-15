@@ -113,6 +113,44 @@ class TestExecution:
         if f1 and f2:
             assert f1[0].fill_id == f2[0].fill_id
 
+    def test_buy_tiny_cash_fills_fractional(self):
+        mkt = _market_df(30)
+        cfg = BacktestConfig(initial_cash=0.01, share_mode=ShareMode.FRACTIONAL, lot_size=1)
+        o1 = OrderIntent(order_id="o4", plan_id="p4", cohort_id="c4", instrument="S0",
+                         side=OrderSide.BUY, scheduled_datetime="2023-01-03")
+        fills, _, _, _ = execute_orders([o1], pd.DataFrame(), cfg, mkt, {}, 0.01, 100000)
+        assert len(fills) == 1  # Fractional fills tiny amounts
+
+    def test_round_lot_below_minimum(self):
+        mkt = _market_df(30)
+        cfg = BacktestConfig(initial_cash=1000, share_mode=ShareMode.ROUND_LOT, lot_size=100,
+                             cost=CostConfig())
+        o1 = OrderIntent(order_id="o5", plan_id="p5", cohort_id="c5", instrument="S0",
+                         side=OrderSide.BUY, scheduled_datetime="2023-01-03")
+        fills, _, _, _ = execute_orders([o1], pd.DataFrame(), cfg, mkt, {}, 1000, 100000)
+        if fills:
+            sh = fills[0].shares
+            assert sh % 100 == 0 or sh == 0
+
+    def test_round_lot_minimum(self):
+        mkt = _market_df(30)
+        cfg = BacktestConfig(initial_cash=10000, share_mode=ShareMode.ROUND_LOT, lot_size=100,
+                             cost=CostConfig())
+        o1 = OrderIntent(order_id="o5", plan_id="p5", cohort_id="c5", instrument="S0",
+                         side=OrderSide.BUY, scheduled_datetime="2023-01-03")
+        fills, _, cash, _ = execute_orders([o1], pd.DataFrame(), cfg, mkt, {}, 10000, 100000)
+        if fills:
+            sh = fills[0].shares
+            assert sh % 100 == 0 or sh == 0
+
+    def test_sizing_edge_cases(self):
+        # Zero notional
+        sh, _ = compute_shares(0, 10.0, 0, ShareMode.FRACTIONAL)
+        assert sh == 0.0
+        # Round lot with tiny budget
+        sh, _ = compute_shares(50, 10.0, 0, ShareMode.ROUND_LOT, 100)
+        assert sh < 100  # Can't afford even 1 lot
+
 
 class TestPerformance:
     def test_zero_path(self):
