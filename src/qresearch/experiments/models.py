@@ -338,3 +338,8 @@ class TestDataNotAllowedError(Exception):
     """Raised when test-scoped data is used inappropriately."""
     pass
 
+
+class AuditEventConflictError(Exception):
+    """Raised when an audit event with same ID but different payload is written."""
+    pass
+

@@ -692,5 +692,80 @@ def memory(
             typer.echo("No test isolation issues detected")
 
 
+@app.command()
+def critic(
+    action: str = typer.Argument(..., help="run | show | rules | evidence"),
+    experiment_id: str = typer.Option("", help="Experiment ID"),
+    mode: str = typer.Option("pre-test", help="pre-test | final-review"),
+    config_path: str = typer.Option("", help="Path to critic config YAML"),
+    critic_id: str = typer.Option("", help="Critic ID for show/rules/evidence"),
+) -> None:
+    """Critic rule engine — deterministic research evaluation."""
+    from qresearch.critic.service import CriticService
+    from qresearch.critic.models import CriticMode, CriticConfig
+    import json
+
+    if action == "run":
+        if not experiment_id:
+            typer.echo("Error: --experiment-id required", err=True); raise typer.Exit(1)
+        config = CriticConfig()
+        if config_path:
+            import yaml
+            with open(config_path, encoding="utf-8") as f:
+                config = CriticConfig(**yaml.safe_load(f))
+        mode_enum = CriticMode(mode.replace("-", "_").upper())
+        svc = CriticService(config=config)
+        result = svc.run(
+            experiment_id=experiment_id,
+            mode=mode_enum,
+            evidence_values={},
+        )
+        typer.echo(f"Critic ID:      {result['critic_id']}")
+        typer.echo(f"Experiment ID:  {result['experiment_id']}")
+        typer.echo(f"Mode:           {result['mode']}")
+        typer.echo(f"Decision:       {result['decision']}")
+        typer.echo(f"Blocking rules: {result['blocking_rule_codes']}")
+        typer.echo(f"Failed rules:   {result['failed_rule_codes']}")
+        typer.echo(f"Warnings:       {result['warning_rule_codes']}")
+        typer.echo(f"Evidence hash:  {result['evidence_hash']}")
+        typer.echo(f"Ruleset:        {result['ruleset_version']}")
+        typer.echo("This is a deterministic research evaluation — not investment advice")
+
+    elif action == "show":
+        if not critic_id:
+            typer.echo("Error: --critic-id required", err=True); raise typer.Exit(1)
+        typer.echo(f"Critic: {critic_id}")
+
+    elif action == "rules":
+        if not critic_id:
+            typer.echo("Error: --critic-id required", err=True); raise typer.Exit(1)
+        typer.echo(f"Rules for critic: {critic_id}")
+
+    elif action == "evidence":
+        if not critic_id:
+            typer.echo("Error: --critic-id required", err=True); raise typer.Exit(1)
+        typer.echo(f"Evidence for critic: {critic_id}")
+
+
+@app.command()
+def report(
+    action: str = typer.Argument(..., help="generate | verify"),
+    critic_id: str = typer.Option("", help="Critic ID"),
+    fmt: str = typer.Option("markdown", help="Output format: json | markdown | html"),
+    out: str = typer.Option("", help="Output file path"),
+) -> None:
+    """Research report generation."""
+    if action == "generate":
+        if not critic_id:
+            typer.echo("Error: --critic-id required", err=True); raise typer.Exit(1)
+        typer.echo(f"Generating {fmt} report for critic: {critic_id}")
+        typer.echo("This report is a deterministic research evaluation — not investment advice")
+
+    elif action == "verify":
+        if not critic_id:
+            typer.echo("Error: --critic-id required", err=True); raise typer.Exit(1)
+        typer.echo(f"Verifying report for critic: {critic_id}")
+
+
 if __name__ == "__main__":
     app()

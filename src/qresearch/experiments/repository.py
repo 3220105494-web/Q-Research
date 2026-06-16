@@ -10,6 +10,7 @@ import duckdb
 from qresearch.experiments.models import (
     AuditAction,
     AuditEvent,
+    AuditEventConflictError,
     ExperimentSpec,
     ExperimentStatus,
     FailureOccurrence,
@@ -623,14 +624,35 @@ class ExperimentRepository:
 
     # ── Audit Log ──
 
-    def write_audit(self, event: AuditEvent) -> None:
+    def write_audit(self, event: AuditEvent) -> AuditEvent:
+        """Append-only audit write. Idempotent for same event_id + same payload.
+        Raises AuditEventConflictError for same event_id + different payload.
+        """
+        new_payload = json.dumps(event.payload)
+        existing = self.conn.execute(
+            "SELECT payload_json, action, timestamp FROM audit_log WHERE event_id = ?",
+            [event.event_id],
+        ).fetchone()
+        if existing is not None:
+            existing_payload = existing[0]
+            if existing_payload == new_payload:
+                # Idempotent: same event, same payload → return existing record
+                row = self.conn.execute(
+                    "SELECT * FROM audit_log WHERE event_id = ?", [event.event_id]
+                ).fetchone()
+                return self._row_to_audit(row)  # type: ignore[arg-type]
+            raise AuditEventConflictError(
+                f"Audit event {event.event_id} already exists with different payload. "
+                f"Existing action: {existing[1]}, new action: {event.action.value}"
+            )
         self.conn.execute(
-            """INSERT OR REPLACE INTO audit_log
+            """INSERT INTO audit_log
                (event_id, entity_type, entity_id, action, timestamp, actor, payload_json, comment)
                VALUES (?,?,?,?,?,?,?,?)""",
             [event.event_id, event.entity_type, event.entity_id, event.action.value,
-             event.timestamp, event.actor, json.dumps(event.payload), event.comment],
+             event.timestamp, event.actor, new_payload, event.comment],
         )
+        return event
 
     def get_audit_log(self, entity_type: str = "", entity_id: str = "", limit: int = 100) -> list[AuditEvent]:
         query = "SELECT * FROM audit_log WHERE 1=1"

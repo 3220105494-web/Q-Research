@@ -85,6 +85,7 @@ class TrialCache:
 def compute_full_cache_key(
     experiment_id: str,
     candidate_id: str,
+    stage: str,
     fold_id: int,
     dataset_content_hash: str,
     factor_hash: str,
@@ -94,11 +95,18 @@ def compute_full_cache_key(
     walk_forward_config_hash: str = "",
     code_version: str = "",
     environment_hash: str = "",
+    factor_engine_version: str = "",
+    evaluation_engine_version: str = "",
+    backtest_engine_version: str = "",
+    validation_engine_version: str = "",
 ) -> dict[str, Any]:
-    """Compute the complete cache key — all fields that must match for a cache hit."""
+    """Compute the complete cache key — all fields that must match for a cache hit.
+    Includes stage to ensure TRAIN != VALIDATION != TEST cache separation.
+    """
     return {
         "experiment_id": experiment_id,
         "candidate_id": candidate_id,
+        "stage": stage,
         "fold_id": fold_id,
         "dataset_content_hash": dataset_content_hash,
         "factor_hash": factor_hash,
@@ -108,6 +116,10 @@ def compute_full_cache_key(
         "walk_forward_config_hash": walk_forward_config_hash,
         "code_version": code_version,
         "environment_hash": environment_hash,
+        "factor_engine_version": factor_engine_version,
+        "evaluation_engine_version": evaluation_engine_version,
+        "backtest_engine_version": backtest_engine_version,
+        "validation_engine_version": validation_engine_version,
     }
 
 

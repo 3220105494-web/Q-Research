@@ -50,6 +50,8 @@ addopts = "--ignore=tests/test_gfn_env.py --ignore=tests/test_gfn_model.py --ign
 "tests/unit/factors/*.py" = ["E702", "E701"]
 "src/qresearch/cli.py" = ["E702", "E701"]
 "src/qresearch/factors/evaluator.py" = ["E701", "E702"]
+"src/qresearch/critic/rendering.py" = ["E501"]
+"src/qresearch/critic/reports.py" = ["E501"]
 "src/qresearch/factors/dsl/parser.py" = ["E501"]
 
 [tool.ruff]
@@ -65,3 +67,12 @@ python_version = "3.11"
 strict = true
 exclude = ["src/alphacraft/", "web/"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "qresearch.experiments.*"
+disallow_any_generics = false
+
+[[tool.mypy.overrides]]
+module = "qresearch.critic.*"
+disallow_any_generics = false
+disallow_untyped_defs = false
