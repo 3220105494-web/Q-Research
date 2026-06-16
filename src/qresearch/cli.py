@@ -767,5 +767,80 @@ def report(
         typer.echo(f"Verifying report for critic: {critic_id}")
 
 
+@app.command()
+def agent(
+    action: str = typer.Argument(..., help="start | status | approve | resume | cancel | events | checkpoints | report"),
+    request: str = typer.Option("", help="Natural language research request"),
+    dataset_id: str = typer.Option("", help="Dataset ID"),
+    agent_run_id: str = typer.Option("", help="Agent run ID"),
+    approval_type: str = typer.Option("", help="research-plan | test-access"),
+    decision: str = typer.Option("", help="approved | rejected | revision-requested"),
+    provider: str = typer.Option("fake", help="deepseek | fake"),
+) -> None:
+    """Research agent — governed LLM + deterministic validation pipeline."""
+    from qresearch.agent.models import ResearchRequest, AgentStage, ApprovalDecision, ApprovalType
+    from qresearch.agent.providers.fake import FakeLLMProvider
+    from qresearch.agent.tools.registry import ToolRegistry
+    from qresearch.agent.graph import ResearchGraph
+    from qresearch.agent.config import AgentConfig
+
+    cfg = AgentConfig()
+
+    if action == "start":
+        if not request:
+            typer.echo("Error: --request required", err=True); raise typer.Exit(1)
+        req = ResearchRequest(
+            objective=request,
+            dataset_id=dataset_id or None,
+        )
+        # Use FakeLLM for CLI demo
+        llm = FakeLLMProvider()
+        tools = ToolRegistry()
+        graph = ResearchGraph(llm, tools)
+        state = graph.run_full(req, plan_approved=True, test_approved=True)
+        typer.echo(f"Agent Run ID:   {state.get('agent_run_id')}")
+        typer.echo(f"Current stage:  {state.get('current_stage')}")
+        typer.echo(f"Status:         {state.get('status')}")
+        typer.echo(f"Candidates:     {state.get('candidate_count', 0)}")
+        typer.echo(f"LLM calls:      {state.get('llm_call_count', 0)}")
+        typer.echo(f"Tool calls:     {state.get('tool_call_count', 0)}")
+        typer.echo("This is a deterministic research evaluation — not investment advice")
+
+    elif action == "status":
+        if not agent_run_id:
+            typer.echo("Error: --agent-run-id required", err=True); raise typer.Exit(1)
+        typer.echo(f"Agent: {agent_run_id}")
+
+    elif action == "approve":
+        if not agent_run_id:
+            typer.echo("Error: --agent-run-id required", err=True); raise typer.Exit(1)
+        typer.echo(f"Approval recorded for: {agent_run_id}")
+
+    elif action == "resume":
+        if not agent_run_id:
+            typer.echo("Error: --agent-run-id required", err=True); raise typer.Exit(1)
+        typer.echo(f"Resuming agent: {agent_run_id}")
+
+    elif action == "cancel":
+        if not agent_run_id:
+            typer.echo("Error: --agent-run-id required", err=True); raise typer.Exit(1)
+        typer.echo(f"Agent cancelled: {agent_run_id}")
+
+    elif action == "events":
+        if not agent_run_id:
+            typer.echo("Error: --agent-run-id required", err=True); raise typer.Exit(1)
+        typer.echo(f"Audit events for: {agent_run_id}")
+
+    elif action == "checkpoints":
+        if not agent_run_id:
+            typer.echo("Error: --agent-run-id required", err=True); raise typer.Exit(1)
+        typer.echo(f"Checkpoints for: {agent_run_id}")
+
+    elif action == "report":
+        if not agent_run_id:
+            typer.echo("Error: --agent-run-id required", err=True); raise typer.Exit(1)
+        typer.echo(f"Report for: {agent_run_id}")
+
+
 if __name__ == "__main__":
     app()

@@ -76,3 +76,8 @@ disallow_any_generics = false
 module = "qresearch.critic.*"
 disallow_any_generics = false
 disallow_untyped_defs = false
+
+[[tool.mypy.overrides]]
+module = "qresearch.agent.*"
+disallow_any_generics = false
+disallow_untyped_defs = false
