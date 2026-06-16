@@ -1,4 +1,5 @@
 """Q-Research CLI — Phase 1A data commands."""
+import uuid as _uuid
 from datetime import date
 from pathlib import Path
 
@@ -191,7 +192,7 @@ def factor(
             typer.echo("Error: --dataset-id required", err=True); raise typer.Exit(1)
         hp = int(typer.prompt("Holding period", default="5"))
         lag = int(typer.prompt("Execution lag", default="1"))
-        from qresearch.evaluation.labels import compute_labels, compute_label_hash, ForwardLabelConfig
+        from qresearch.evaluation.labels import ForwardLabelConfig, compute_label_hash, compute_labels
         cfg = ForwardLabelConfig(holding_period_days=hp, execution_lag_days=lag)
         df = compute_labels(dataset_id, cfg)
         lh = compute_label_hash(cfg, dataset_id)
@@ -214,9 +215,9 @@ def factor(
             typer.echo(f"No factor artifact: {factor_hash}"); raise typer.Exit(1)
         import pandas as pd
         factor_df = pd.read_parquet(fp)
-        from qresearch.evaluation.labels import compute_labels, ForwardLabelConfig
         from qresearch.evaluation.alignment import align
         from qresearch.evaluation.daily_ic import compute_daily_ic, summarize_ic
+        from qresearch.evaluation.labels import ForwardLabelConfig, compute_labels
         from qresearch.evaluation.quantiles import compute_quantile_returns, compute_quantile_summary
         from qresearch.evaluation.turnover import compute_rank_turnover
         cfg = ForwardLabelConfig(holding_period_days=hp)
@@ -268,19 +269,21 @@ def portfolio(
     if action == "plan":
         if not factor_run_id or not dataset_id:
             typer.echo("Error: --factor-run-id and --dataset-id required", err=True); raise typer.Exit(1)
-        import pandas as pd; from pathlib import Path
+        from pathlib import Path
+
+        import pandas as pd
         fp = Path("data/artifacts") / f"{factor_run_id}.parquet"
         if not fp.exists():
             typer.echo(f"Factor artifact not found: {factor_run_id}"); raise typer.Exit(1)
         factor_df = pd.read_parquet(fp)
         from qresearch.data.query import MarketDataQueryService
-        from qresearch.portfolio.models import PortfolioConfig, SelectionMode
         from qresearch.portfolio.calendar import TradingCalendar
+        from qresearch.portfolio.cohorts import build_cohorts
         from qresearch.portfolio.eligibility import check_eligibility
+        from qresearch.portfolio.models import PortfolioConfig, SelectionMode
+        from qresearch.portfolio.planner import build_target_weights, compute_ramp_up_exposure, make_plan_id
         from qresearch.portfolio.ranking import rank_by_factor
         from qresearch.portfolio.selection import select_topk
-        from qresearch.portfolio.cohorts import build_cohorts
-        from qresearch.portfolio.planner import build_target_weights, make_plan_id, compute_ramp_up_exposure
         cfg = PortfolioConfig(
             selection_mode=SelectionMode(selection_mode), top_k_pct=top_k_pct,
             expected_direction=direction, holding_period_days=holding_period, execution_lag_days=execution_lag,
@@ -322,8 +325,8 @@ def validation(
     """Walk-forward validation commands."""
     if action == "plan":
         from qresearch.data.query import MarketDataQueryService
-        from qresearch.validation.models import WalkForwardConfig, WFMode
         from qresearch.validation.calendar_split import generate_folds
+        from qresearch.validation.models import WalkForwardConfig, WFMode
         svc = MarketDataQueryService()
         df = svc.load(dataset_id, columns=["datetime"])
         cfg = WalkForwardConfig(
@@ -341,11 +344,11 @@ def validation(
     elif action == "run":
         typer.echo(f"Running walk-forward on {dataset_id}")
     elif action == "show":
-        typer.echo(f"Walk-forward results")
+        typer.echo("Walk-forward results")
     elif action == "folds":
-        typer.echo(f"Fold details")
+        typer.echo("Fold details")
     elif action == "oos":
-        typer.echo(f"OOS performance")
+        typer.echo("OOS performance")
 
 
 def _walk_fields(node):
@@ -368,6 +371,325 @@ def _ops_used(node):
 def report(build: str = typer.Option(..., help="Run ID to build report for")) -> None:
     """Build research report."""
     typer.echo(f"Building report for run {build}")
+
+
+@app.command()
+def project(
+    action: str = typer.Argument(..., help="create | list | show | archive"),
+    name: str = typer.Option("", help="Project name"),
+    project_id: str = typer.Option("", help="Project ID"),
+    description: str = typer.Option("", help="Project description"),
+    db_path: str = typer.Option(":memory:", help="Database path"),
+) -> None:
+    """Project and experiment management."""
+    from qresearch.experiments.audit import AuditAction, AuditLogger
+    from qresearch.experiments.models import ResearchProject
+    from qresearch.experiments.repository import ExperimentRepository
+
+    repo = ExperimentRepository(db_path)
+    repo.ensure_file_db()
+    audit = AuditLogger(repo)
+
+    if action == "create":
+        pid = f"proj_{_uuid.uuid4().hex[:8]}"
+        project = ResearchProject(
+            project_id=pid, name=name or pid, description=description
+        )
+        repo.save_project(project)
+        audit.log("project", pid, AuditAction.CREATED)
+        typer.echo(f"Project created: {pid}")
+        typer.echo(f"  Name: {project.name}")
+
+    elif action == "list":
+        projects = repo.list_projects()
+        if projects:
+            for p in projects:
+                n_exps = repo.conn.execute(
+                    "SELECT COUNT(*) FROM experiments WHERE project_id = ?", [p.project_id]
+                ).fetchone()[0]
+                typer.echo(f"  {p.project_id} | {p.name} | {n_exps} experiments")
+        else:
+            typer.echo("  No projects found")
+
+    elif action == "show":
+        if not project_id:
+            typer.echo("Error: --project-id required", err=True); raise typer.Exit(1)
+        p = repo.get_project(project_id)
+        if p:
+            typer.echo(f"Project: {p.project_id}")
+            typer.echo(f"  Name: {p.name}")
+            typer.echo(f"  Description: {p.description}")
+            typer.echo(f"  Experiments: {p.experiments}")
+        else:
+            typer.echo(f"Project not found: {project_id}")
+
+    elif action == "archive":
+        if not project_id:
+            typer.echo("Error: --project-id required", err=True); raise typer.Exit(1)
+        repo.archive_project(project_id)
+        audit.log("project", project_id, AuditAction.ARCHIVED)
+        typer.echo(f"Project archived: {project_id}")
+
+
+@app.command()
+def experiment(
+    action: str = typer.Argument(..., help="create | list | show | compare | reproduce | archive | status"),
+    name: str = typer.Option("", help="Experiment name"),
+    experiment_id: str = typer.Option("", help="Experiment ID"),
+    project_id: str = typer.Option("", help="Project ID"),
+    factor_expression: str = typer.Option("", help="Factor expression"),
+    description: str = typer.Option("", help="Experiment description"),
+    compare_with: str = typer.Option("", help="Experiment ID to compare against"),
+    db_path: str = typer.Option(":memory:", help="Database path"),
+) -> None:
+    """Experiment lifecycle commands."""
+    from qresearch.experiments.audit import AuditAction, AuditLogger
+    from qresearch.experiments.canonical import canonical_factor_expression
+    from qresearch.experiments.comparison import ExperimentComparer
+    from qresearch.experiments.hashing import experiment_hash, factor_structural_hash
+    from qresearch.experiments.lineage import LineageGraph
+    from qresearch.experiments.models import ExperimentSpec, ExperimentStatus
+    from qresearch.experiments.repository import ExperimentRepository
+    from qresearch.experiments.reproduction import ReproductionManager
+
+    repo = ExperimentRepository(db_path)
+    repo.ensure_file_db()
+    audit = AuditLogger(repo)
+
+    if action == "create":
+        exp_id = experiment_hash(name, factor_expression, {"project": project_id})
+        canonical = canonical_factor_expression(factor_expression)
+        fhash = factor_structural_hash(canonical)
+        exp = ExperimentSpec(
+            experiment_id=f"exp_{exp_id[:12]}",
+            project_id=project_id,
+            name=name,
+            description=description,
+            factor_expression=factor_expression,
+            factor_hash=fhash,
+            status=ExperimentStatus.PLANNED,
+        )
+        repo.save_experiment(exp)
+        audit.log("experiment", exp.experiment_id, AuditAction.CREATED,
+                  payload={"factor_hash": fhash})
+        typer.echo(f"Experiment created: {exp.experiment_id}")
+        typer.echo(f"  Name: {exp.name}")
+        typer.echo(f"  Factor hash: {fhash}")
+        typer.echo(f"  Status: {exp.status.value}")
+
+    elif action == "list":
+        status_filter = typer.prompt("Status filter (enter for all)", default="")
+        exps = repo.list_experiments(project_id=project_id, status=status_filter)
+        if exps:
+            for e in exps:
+                typer.echo(f"  {e.experiment_id} | {e.name} | {e.status.value} | trials={e.trial_count}")
+        else:
+            typer.echo("  No experiments found")
+
+    elif action == "show":
+        if not experiment_id:
+            typer.echo("Error: --experiment-id required", err=True); raise typer.Exit(1)
+        exp = repo.get_experiment(experiment_id)
+        if exp is None:
+            typer.echo(f"Experiment not found: {experiment_id}"); raise typer.Exit(1)
+        typer.echo(f"Experiment: {exp.experiment_id}")
+        typer.echo(f"  Name: {exp.name}")
+        typer.echo(f"  Status: {exp.status.value}")
+        typer.echo(f"  Factor: {exp.factor_expression}")
+        typer.echo(f"  Factor hash: {exp.factor_hash}")
+        typer.echo(f"  Trials: {exp.trial_count}")
+        if exp.best_score is not None:
+            typer.echo(f"  Best score: {exp.best_score}")
+            typer.echo(f"  Best trial: {exp.best_trial_id}")
+        # Show trials
+        trials = repo.list_trials(experiment_id)
+        if trials:
+            typer.echo("  Trial details:")
+            for t in trials:
+                score_str = f"val={t.validation_score:.4f}" if t.validation_score else "N/A"
+                typer.echo(f"    [{t.trial_index}] {t.status.value} {score_str}")
+
+    elif action == "compare":
+        if not experiment_id or not compare_with:
+            typer.echo("Error: --experiment-id and --compare-with required", err=True); raise typer.Exit(1)
+        lineage = LineageGraph(repo)
+        comparer = ExperimentComparer(repo, lineage)
+        comp = comparer.compare(experiment_id, compare_with)
+        if comp is None:
+            typer.echo("Comparison failed — one or both experiments not found"); raise typer.Exit(1)
+        typer.echo(f"Compatible: {comp.compatible}")
+        if comp.config_differences:
+            typer.echo("Config diffs:")
+            for d in comp.config_differences:
+                typer.echo(f"  - {d}")
+        if comp.score_differences:
+            sd = comp.score_differences
+            typer.echo(f"Scores: A={sd['a_best_score']}, B={sd['b_best_score']}, delta={sd['delta']}")
+            typer.echo(f"Regression: {sd.get('regression', 'N/A')}")
+        if comp.lineage_distance is not None:
+            typer.echo(f"Lineage distance: {comp.lineage_distance}")
+
+    elif action == "reproduce":
+        if not experiment_id:
+            typer.echo("Error: --experiment-id required", err=True); raise typer.Exit(1)
+        exp = repo.get_experiment(experiment_id)
+        if exp is None:
+            typer.echo(f"Experiment not found: {experiment_id}"); raise typer.Exit(1)
+        trials = repo.list_trials(experiment_id)
+        rm = ReproductionManager(repo)
+        manifest = rm.create_manifest(exp, trials)
+        typer.echo(f"Manifest created: {manifest.manifest_id}")
+        typer.echo(f"  Steps: {len(manifest.step_sequence)}")
+        typer.echo(f"  Artifacts: {len(manifest.required_artifacts)}")
+        typer.echo(f"  Expected best_score: {manifest.expected_outputs.get('best_score')}")
+
+    elif action == "status":
+        n_exp = repo.count_experiments()
+        n_trials = repo.count_trials()
+        n_failures = repo.count_failures()
+        typer.echo(f"Experiments: {n_exp}")
+        typer.echo(f"Trials: {n_trials}")
+        typer.echo(f"Failures: {n_failures}")
+
+
+@app.command()
+def lineage(
+    action: str = typer.Argument(..., help="add | children | parents | ancestors | graph | validate"),
+    parent_hash: str = typer.Option("", help="Parent factor hash"),
+    child_hash: str = typer.Option("", help="Child factor hash"),
+    factor_hash: str = typer.Option("", help="Factor hash to query"),
+    operation: str = typer.Option("", help="Transformation operation"),
+    db_path: str = typer.Option(":memory:", help="Database path"),
+) -> None:
+    """Factor lineage graph commands."""
+    from qresearch.experiments.lineage import LineageGraph
+    from qresearch.experiments.repository import ExperimentRepository
+
+    repo = ExperimentRepository(db_path)
+    repo.ensure_file_db()
+    graph = LineageGraph(repo)
+
+    if action == "add":
+        if not parent_hash or not child_hash:
+            typer.echo("Error: --parent-hash and --child-hash required", err=True); raise typer.Exit(1)
+        try:
+            edge = graph.add_edge(parent_hash, child_hash, operation=operation)
+            typer.echo(f"Edge added: {edge.edge_id}")
+        except ValueError as e:
+            typer.echo(f"Error: {e}"); raise typer.Exit(1)
+
+    elif action == "children":
+        if not factor_hash:
+            typer.echo("Error: --factor-hash required", err=True); raise typer.Exit(1)
+        children = graph.get_children(factor_hash)
+        for c in children:
+            typer.echo(f"  -> {c.child_factor_hash} ({c.operation})")
+
+    elif action == "parents":
+        if not factor_hash:
+            typer.echo("Error: --factor-hash required", err=True); raise typer.Exit(1)
+        parents = graph.get_parents(factor_hash)
+        for p in parents:
+            typer.echo(f"  {p.parent_factor_hash} -> ({p.operation})")
+
+    elif action == "ancestors":
+        if not factor_hash:
+            typer.echo("Error: --factor-hash required", err=True); raise typer.Exit(1)
+        ancestors = graph.get_ancestors(factor_hash)
+        for a in sorted(ancestors):
+            typer.echo(f"  {a}")
+
+    elif action == "graph":
+        if not factor_hash:
+            typer.echo("Error: --factor-hash required", err=True); raise typer.Exit(1)
+        sg = graph.get_subgraph(factor_hash)
+        typer.echo(f"Nodes: {len(sg['nodes'])}")
+        typer.echo(f"Edges: {len(sg['edges'])}")
+        for u, v in sg["edges"]:
+            typer.echo(f"  {u} -> {v}")
+
+    elif action == "validate":
+        result = graph.validate()
+        typer.echo(f"Valid: {result['valid']}")
+        typer.echo(f"Nodes: {result['node_count']}, Edges: {result['edge_count']}")
+        for issue in result["issues"]:
+            typer.echo(f"Issue: {issue}")
+
+
+@app.command()
+def memory(
+    action: str = typer.Argument(..., help="capture | list | resolve | summary | merge | check"),
+    failure_type: str = typer.Option("", help="Failure type"),
+    message: str = typer.Option("", help="Failure message"),
+    failure_id: str = typer.Option("", help="Failure ID"),
+    scope: str = typer.Option("test", help="Failure scope: test | validation | production"),
+    db_path: str = typer.Option(":memory:", help="Database path"),
+) -> None:
+    """Failure memory commands."""
+    from qresearch.experiments.memory import FailureMemory
+    from qresearch.experiments.models import FailureScope
+    from qresearch.experiments.repository import ExperimentRepository
+
+    repo = ExperimentRepository(db_path)
+    repo.ensure_file_db()
+    fm = FailureMemory(repo)
+
+    if action == "capture":
+        if not failure_type or not message:
+            typer.echo("Error: --failure-type and --message required", err=True); raise typer.Exit(1)
+        record = fm.remember(
+            failure_type=failure_type,
+            message=message,
+            scope=FailureScope(scope),
+        )
+        typer.echo(f"Failure captured: {record.failure_id}")
+        typer.echo(f"  Fingerprint: {record.fingerprint}")
+        typer.echo(f"  Occurrences: {record.occurrence_count}")
+
+    elif action == "list":
+        failures = repo.list_failures(scope=scope if scope != "all" else "")
+        if failures:
+            for f in failures:
+                status = "resolved" if f.resolved else "active"
+                typer.echo(f"  {f.failure_id} [{status}] {f.failure_type}: {f.message[:60]} ({f.occurrence_count}x)")
+        else:
+            typer.echo("  No failures recorded")
+
+    elif action == "resolve":
+        if not failure_id:
+            typer.echo("Error: --failure-id required", err=True); raise typer.Exit(1)
+        record = fm.capturer.resolve(failure_id, "Resolved via CLI")
+        if record:
+            typer.echo(f"Failure resolved: {record.failure_id}")
+        else:
+            typer.echo(f"Failure not found: {failure_id}")
+
+    elif action == "summary":
+        summary = fm.summarize(FailureScope(scope) if scope != "all" else FailureScope.ALL)
+        typer.echo(f"Total failures: {summary['total_failures']}")
+        typer.echo(f"Unresolved: {summary['unresolved']}")
+        typer.echo(f"Resolved: {summary['resolved']}")
+        typer.echo(f"Resolution rate: {summary['resolution_rate']:.1%}")
+        typer.echo("Top failure types:")
+        for ft, count in summary["top_failure_types"]:
+            typer.echo(f"  {ft}: {count}")
+
+    elif action == "merge":
+        fp = typer.prompt("Fingerprint to merge")
+        primary = fm.merge_similar(fp)
+        if primary:
+            typer.echo(f"Merged into: {primary.failure_id} (total occurrences: {primary.occurrence_count})")
+        else:
+            typer.echo("No matches found for fingerprint")
+
+    elif action == "check":
+        issues = fm.get_test_isolation_issues()
+        if issues:
+            typer.echo(f"Test isolation issues: {len(issues)}")
+            for f in issues:
+                typer.echo(f"  {f.failure_id}: {f.failure_type} ({f.occurrence_count}x)")
+        else:
+            typer.echo("No test isolation issues detected")
 
 
 if __name__ == "__main__":
