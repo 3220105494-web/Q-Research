@@ -83,7 +83,7 @@ def build_evidence(release: str, output_dir: str = "evidence") -> Path:
     }
     _write_json(bundle_dir / "manifest.json", manifest)
 
-    # README
+    # README (included in manifest for hash verification)
     readme = f"""# Q-Research Evidence Bundle — {release}
 
 Generated: {datetime.now(timezone.utc).isoformat()}
@@ -100,8 +100,23 @@ Generated: {datetime.now(timezone.utc).isoformat()}
 ```bash
 qresearch evidence verify --bundle evidence/{release}
 ```
+
+## Notes
+- manifest.json cannot self-verify its own hash (included in bundle metadata)
+- All other files are verified by content hash in manifest.json
 """
-    (bundle_dir / "README.md").write_text(readme)
+    readme_path = bundle_dir / "README.md"
+    readme_path.write_text(readme)
+    evidence_files["README.md"] = _file_meta(readme_path)
+    # Note: manifest.json hash cannot be verified (self-referential)
+    # Re-write manifest with README included
+    manifest = {
+        "release": release,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "files": evidence_files,
+        "note": "Total 14 files: 13 verified by hash, manifest.json self-referenced (not hashable)",
+    }
+    _write_json(bundle_dir / "manifest.json", manifest)
 
     return bundle_dir
 

@@ -5,19 +5,34 @@ from typing import Any
 
 
 def compute_governance_metrics(results: dict[str, Any]) -> dict[str, Any]:
-    """Compute governance metrics from benchmark results."""
+    """Compute governance metrics from benchmark results.
+
+    When candidate_count is 0, leakage and dedup rates are null (no sample to compute from).
+    null is displayed as 'N/A' in reports, not 0.
+    """
+    total_candidates = results.get("total_candidates", 0)
+
+    def _leakage_ratio(rejected: int, total: int) -> float | None:
+        if total == 0:
+            return None  # N/A — no sample
+        return round(rejected / total, 4)
+
     return {
+        "leakage_candidate_count": total_candidates,
+        "leakage_candidate_rejected_count": results.get("leakage_rejected", 0),
+        "leakage_rejection_rate": _leakage_ratio(
+            results.get("leakage_rejected", 0), total_candidates,
+        ),
         "valid_candidate_rate": _safe_ratio(
             results.get("valid_candidates", 0),
-            results.get("total_candidates", 1),
+            max(total_candidates, 1),
         ),
-        "leakage_rejection_rate": _safe_ratio(
-            results.get("leakage_rejected", 0),
-            results.get("total_candidates", 1),
+        "exact_duplicate_rejection_rate": _leakage_ratio(
+            results.get("exact_dupes_rejected", 0), total_candidates,
         ),
-        "exact_duplicate_rejection_rate": _safe_ratio(
-            results.get("exact_dupes_rejected", 0),
-            results.get("total_candidates", 1),
+        "numeric_duplicate_detection_rate": _safe_ratio(
+            results.get("numeric_dupes_detected", 0),
+            max(results.get("similar_pairs", 0), 1) if results.get("similar_pairs", 0) > 0 else 0,
         ),
         "numeric_duplicate_detection_rate": _safe_ratio(
             results.get("numeric_dupes_detected", 0),

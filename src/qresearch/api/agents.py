@@ -20,13 +20,14 @@ _agent_store: dict[str, dict] = {}
 
 
 def _make_request(create: ResearchRequestCreate) -> ResearchRequest:
+    hp = create.holding_period
     return ResearchRequest(
         objective=create.objective,
         market=create.market,
         max_candidates=create.max_candidates,
         max_experiments=create.max_experiments,
         max_iterations=create.max_iterations,
-        holding_period_days=create.holding_period,
+        holding_period_days=[hp] if isinstance(hp, int) else list(hp),
     )
 
 

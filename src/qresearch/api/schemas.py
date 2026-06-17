@@ -34,7 +34,7 @@ class CapabilitiesResponse(BaseModel):
 
 class ResearchRequestCreate(BaseModel):
     objective: str = Field(..., min_length=1, max_length=2000)
-    market: Literal["CN", "US", "CRYPTO", "DEMO"] = "CN"
+    market: Literal["CN_A", "US", "CRYPTO", "DEMO"] = "CN_A"
     start_date: date | None = None
     end_date: date | None = None
     holding_period: int = Field(default=5, ge=1, le=60)
