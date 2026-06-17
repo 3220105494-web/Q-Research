@@ -100,6 +100,58 @@ uv run ruff check .                     # Lint
 uv run mypy src/qresearch               # Type check
 ```
 
+## Benchmark
+
+Four transparent baseline factors in canonical DSL:
+- 5-day reversal: `NEG(CS_RANK(RETURN(CLOSE_ADJ,5)))`
+- 20-day momentum: `CS_RANK(RETURN(CLOSE_ADJ,20))`
+- 20-day volatility: `NEG(CS_RANK(TS_STD(RETURN(CLOSE_ADJ,1),20)))`
+- Volume-price correlation: `NEG(CS_RANK(TS_CORR(CS_RANK(VOLUME),CS_RANK(CLOSE_ADJ),10)))`
+
+```bash
+qresearch benchmark run --config benchmarks/configs/default.yaml
+qresearch benchmark report --benchmark-id <ID>
+```
+
+## Reliability
+
+- Flaky test detection (10x reruns of core golden tests)
+- Fault injection framework (LLM, process, artifact, database, disk)
+- Checkpoint recovery from 5 critical stages
+- Determinism guaranteed for same seed + config + input
+
+```bash
+qresearch reliability run --suite core
+QRESEARCH_FAULT_INJECTION=true qresearch reliability run --suite fault-injection
+```
+
+## Security Model
+
+- Typed tool registry (allowlist — no shell, SQL, eval, HTTP, file_write)
+- Pydantic schema validation on all LLM outputs
+- Prompt injection red-team suite (30+ cases, 7 categories)
+- API token auth (optional), log redaction, CORS allowlist
+- CodeQL + Dependabot + dependency review
+
+```bash
+qresearch security red-team
+```
+
+## Evidence Bundle
+
+Reproducible release evidence: system info, test/coverage summaries, red-team results, determinism report, fault injection results, benchmark metrics, artifact hashes.
+
+```bash
+qresearch evidence build --release v1.1.0
+qresearch evidence verify --bundle evidence/v1.1.0
+```
+
+## Build Provenance & SBOM
+
+- SLSA Level 2 build provenance via GitHub Actions
+- SBOM (SPDX JSON) generated on release
+- Release manifest: git commit, tag, uv.lock hash, wheel/sdist/Docker hashes
+
 ## Known Limitations
 
 - Synthetic/BaoStock data only — not a production market data system

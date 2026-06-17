@@ -1,0 +1,46 @@
+name: Demo
+
+on:
+  push:
+    branches: [main, master, "release/*"]
+
+jobs:
+  demo:
+    name: Demo Scenarios
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.11
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Demo — Healthy
+        run: uv run qresearch demo run --scenario healthy
+        env:
+          QRESEARCH_PROVIDER: fake
+
+      - name: Demo — Leakage Blocked
+        run: uv run qresearch demo run --scenario leakage
+        env:
+          QRESEARCH_PROVIDER: fake
+
+      - name: Demo — Regime Shift
+        run: uv run qresearch demo run --scenario regime-shift
+        env:
+          QRESEARCH_PROVIDER: fake
+
+      - name: Upload demo reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-reports
+          path: artifacts/
+          retention-days: 7

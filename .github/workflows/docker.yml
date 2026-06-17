@@ -1,0 +1,38 @@
+name: Docker
+
+on:
+  push:
+    branches: [main, master, "release/*"]
+
+jobs:
+  docker:
+    name: Docker Build & Healthcheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker compose build
+
+      - name: Start services
+        run: docker compose up -d
+
+      - name: Wait for healthcheck
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/health; then
+              echo "API healthy"
+              break
+            fi
+            sleep 2
+          done
+
+      - name: Verify Demo Mode
+        run: |
+          HEALTH=$(curl -s http://127.0.0.1:8000/health)
+          echo "$HEALTH" | grep -q '"status":"ok"'
+          echo "$HEALTH" | grep -q '"provider":"fake"'
+
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v

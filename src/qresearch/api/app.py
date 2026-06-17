@@ -59,6 +59,32 @@ def create_app() -> FastAPI:
             )
         return await call_next(request)
 
+    # Security headers
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-XSS-Protection"] = "1; mode=block"
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        response.headers["Content-Security-Policy"] = "default-src 'self'"
+        return response
+
+    # Optional API token authentication (demo mode can skip)
+    @app.middleware("http")
+    async def optional_auth(request: Request, call_next):
+        token = os.environ.get("QRESEARCH_API_TOKEN", "")
+        if token and request.url.path not in ("/health", "/version", "/docs", "/openapi.json"):
+            import secrets
+            auth = request.headers.get("Authorization", "")
+            if not auth.startswith("Bearer ") or not secrets.compare_digest(auth[7:], token):
+                from fastapi.responses import JSONResponse
+                return JSONResponse(
+                    status_code=401,
+                    content={"error_code": "UNAUTHORIZED", "message": "Valid API token required."},
+                )
+        return await call_next(request)
+
     # Error handlers
     app.add_exception_handler(QResearchAPIError, qresearch_error_handler)
     app.add_exception_handler(Exception, generic_exception_handler)

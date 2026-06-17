@@ -1,0 +1,23 @@
+# Q-Research Synthetic Benchmark — FROZEN Configuration
+# DO NOT modify after freezing. Changes create a new benchmark ID.
+config_id: synthetic-v1
+status: FROZEN
+dataset_id: synthetic
+universe: CN
+start_date: "2023-01-01"
+end_date: "2024-12-31"
+holding_period: 5
+direction: unknown
+top_k_pct: 0.2
+cost_bps: 10.0
+candidate_set:
+  - reversal_5d
+  - momentum_20d
+  - volatility_20d
+  - volume_price_corr_10d
+selection_metric: valid_rank_ic
+critic_thresholds:
+  min_test_rank_ic: 0.01
+  max_valid_to_test_decay: 0.70
+  max_turnover: 2.0
+  max_drawdown: 0.30
