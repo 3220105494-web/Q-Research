@@ -1,6 +1,8 @@
 """Performance metrics from NAV history."""
 import math
+
 import numpy as np
+
 from qresearch.backtest.models import DailyNAV
 
 

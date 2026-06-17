@@ -1,5 +1,5 @@
 """Candidate selection from validation scores."""
-from qresearch.validation.models import CandidateSpec, FoldResult, WFMetric
+from qresearch.validation.models import CandidateSpec, WFMetric
 
 
 def select_best(

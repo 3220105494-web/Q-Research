@@ -1,12 +1,12 @@
 """Backtest engine — runs daily event loop over all trading dates."""
 import pandas as pd
 
-from qresearch.backtest.models import BacktestConfig, DailyNAV, OrderStatus, OrderSide
-from qresearch.backtest.orders import generate_orders
 from qresearch.backtest.execution import execute_orders
-from qresearch.backtest.valuation import value_position
 from qresearch.backtest.ledger import build_daily_nav
+from qresearch.backtest.models import BacktestConfig, DailyNAV
+from qresearch.backtest.orders import generate_orders
 from qresearch.backtest.performance import compute_metrics
+from qresearch.backtest.valuation import value_position
 
 
 def run_backtest(

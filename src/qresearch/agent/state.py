@@ -40,4 +40,4 @@ class ResearchAgentState(TypedDict, total=False):
     failure_ids: list[str]
 
     last_error_code: str | None
-    checkpoint_id: str | None
+    agent_checkpoint_ref: str | None  # renamed from checkpoint_id to avoid LangGraph reserved channel conflict

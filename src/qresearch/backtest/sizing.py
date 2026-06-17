@@ -1,5 +1,6 @@
 """Position sizing with lot-size constraints."""
 import math
+
 from qresearch.backtest.models import ShareMode
 
 

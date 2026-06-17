@@ -1,0 +1,40 @@
+version: "3.8"
+
+services:
+  qresearch-api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      - QRESEARCH_PROVIDER=fake
+      - QRESEARCH_DATA_DIR=/data
+      - QRESEARCH_ARTIFACT_DIR=/artifacts
+      - QRESEARCH_DB_PATH=/data/qresearch.duckdb
+    volumes:
+      - qresearch_data:/data
+      - qresearch_artifacts:/artifacts
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  qresearch-ui:
+    build: .
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      - QRESEARCH_API_URL=http://qresearch-api:8000
+      - QRESEARCH_PROVIDER=fake
+    volumes:
+      - qresearch_data:/data
+      - qresearch_artifacts:/artifacts
+    command: ["uv", "run", "qresearch", "ui"]
+    depends_on:
+      qresearch-api:
+        condition: service_healthy
+
+volumes:
+  qresearch_data:
+  qresearch_artifacts:

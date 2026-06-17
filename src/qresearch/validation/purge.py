@@ -1,5 +1,6 @@
 """Label-overlap purge — ensures labels don't cross split boundaries."""
 import pandas as pd
+
 from qresearch.portfolio.calendar import TradingCalendar
 from qresearch.validation.models import FoldRange, PurgeReport
 

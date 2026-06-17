@@ -1,204 +1,120 @@
-# AlphaCraft
+# Q-Research
 
-**Multi-agent factor mining system with adversarial quality review.**
+**Auditable Agentic Quantitative Research Platform**
 
-```
-"Not just another factor miner — a Parliament that debates whether your alpha is real."
+Q-Research is an auditable quantitative research agent that separates LLM reasoning from deterministic data, factor, backtest and validation execution.
 
-Mine → Debate → Evolve
-```
-
-[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
-[![Tests](https://img.shields.io/badge/tests-42%20passed-brightgreen.svg)](./tests/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
+中文：Q-Research 是一个可审计的量化投研 Agent。LLM 只负责提出研究计划和候选假设，所有因子计算、回测、样本外验证和最终审查都由确定性工具完成。
 
 ---
 
-## What AlphaCraft Does
+## Why Q-Research?
 
-AlphaCraft combines **LLM-driven factor discovery** with **multi-agent adversarial debate** to find, validate, and lifecycle-manage quantitative alpha factors.
+| Problem | Q-Research Solution |
+|---------|-------------------|
+| LLMs hallucinate numerical results | All metrics computed by deterministic tools |
+| Future data leaks into backtests | Point-in-time validation + leakage scanner |
+| Results can't be reproduced | Every experiment records data/code/config hashes |
+| No audit trail | Structured event log for every state transition |
+| LLM can execute arbitrary code | Factor DSL with whitelist |
+| Test data used for tuning | Human approval gate + one-time Test access |
 
-| Component | Role |
-|-----------|------|
-| **Factor Foundry** (3 routes) | Generate candidate alpha expressions |
-| **Factor Parliament** (Bull vs Bear) | Debate factor quality in structured rounds |
-| **Factor Zoo** (lifecycle tracker) | Register, deduplicate, and monitor factor health |
-| **Knowledge Graph** (regime-aware) | Map factors to market states for adaptive selection |
-| **Dashboard** (Streamlit) | Interactive terminal for the full pipeline |
+## Core Principles
 
-### The Key Innovation
-
-Existing projects fall into two camps:
-- **Factor miners** (AlphaAgent, AlphaForge, RD-Agent) generate factors but never question them
-- **Trading agents** (TradingAgents 70K★) debate stock picks but can't create new signals
-
-**AlphaCraft is the first system that does both** — generating candidate factors AND subjecting them to structured adversarial review before they enter the production pool.
-
----
-
-## Quick Start
-
-```bash
-# Install
-cd alphacraft
-pip install -e .
-
-# CLI
-alphacraft mine --direction "Short-term reversal with volume confirmation in CSI 300"
-alphacraft debate --expression "rank(ts_delta(close, 20))"
-alphacraft zoo list
-
-# Dashboard
-streamlit run web/app.py
-```
-
----
+1. **Deterministic metrics** — LLM never calculates financial metrics. All IC, Sharpe, drawdown values come from deterministic tools.
+2. **Human-gated Test access** — Test data requires plan approval + PRE_TEST critic pass + human test approval.
+3. **Failure memory** — Every failed experiment is categorized and reused to prevent repeating mistakes.
+4. **Reproducible research** — Every artifact has a stable hash. Same input → same output.
 
 ## Architecture
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│                     AlphaCraft Pipeline                   │
-│                                                          │
-│  ┌──────────────────┐   ┌─────────────────┐             │
-│  │  Factor Foundry   │   │ Factor Parliament │            │
-│  │                  │   │                 │             │
-│  │  Route A: LLM ───┼──▶│  Bull Bench     │            │
-│  │  Route B: GFN ───┤   │  Bear Bench     │──▶ Verdict │
-│  │  Route C: GAN ───┘   │  Speaker        │             │
-│  │       │            │                 │             │
-│  │  Crossover ◀───────▶│                 │             │
-│  └───────┬──────────┘   └────────┬────────┘             │
-│          │                       │                       │
-│  ┌───────▼───────────────────────▼────────┐             │
-│  │            Factor Zoo                   │             │
-│  │  Register • Dedup • Lifecycle • Crowding│             │
-│  └───────┬────────────────────────────────┘             │
-│          │                                               │
-│  ┌───────▼────────┐  ┌──────────────┐                  │
-│  │ Knowledge Graph │  │ Cross-Market  │                  │
-│  │ Regime → Factor │  │ A股 → S&P 500 │                  │
-│  └────────────────┘  └──────────────┘                  │
-└──────────────────────────────────────────────────────────┘
+┌──────────────────────────────────┐
+│       Presentation Layer         │
+│   Streamlit UI / CLI / FastAPI   │
+├──────────────────────────────────┤
+│      Governed Agent Layer        │
+│  LangGraph / Approval / Budget   │
+├──────────────────────────────────┤
+│    Research Governance Layer     │
+│  Experiment / Memory / Critic    │
+├──────────────────────────────────┤
+│   Deterministic Quant Core       │
+│  Data / DSL / Backtest / Eval    │
+└──────────────────────────────────┘
 ```
 
-### Expression Language
-
-AlphaCraft uses a Lisp-style function-call syntax with **50+ operators** spanning:
-
-| Category | Examples |
-|----------|---------|
-| Time-series | `ts_mean`, `ts_slope`, `ts_beta`, `ts_ema`, `ts_zscore` |
-| Cross-sectional | `rank`, `zscore`, `group_demean`, `neutralize` |
-| Technical | `rsi`, `macd`, `bband` |
-| Robust | `winsorize`, `ts_quantile` |
-| Path-dependent | `ts_drawdown`, `ts_argmax` |
-
-Example expression:
-```
-rank(winsorize(group_demean(ts_zscore(div(sub(close, ts_mean(close, 20)), ts_std(close, 20)), 252), industry), 0.01, 0.99))
-```
-
-### Factor Parliament Debate
-
-Each factor undergoes structured debate across 5 dimensions:
-
-| Round | Topic | Bull Argues | Bear Challenges |
-|-------|-------|-------------|-----------------|
-| 1 | Statistical Validity | IC > 0.03, IR > 0.4 | p-hacking, multiple testing |
-| 2 | Economic Rationale | Behavioral/risk-premium theory | Spurious correlation |
-| 3 | Incremental Value | Low correlation with existing | Redundant with known factors |
-| 4 | Robustness | Consistent across sub-periods | Regime-dependent |
-| 5 | Practicality | Reasonable turnover, capacity | Transaction costs, crowding |
-
-### Factor Lifecycle
-
-```
-BIRTH ──▶ GROWTH ──▶ MATURITY ──▶ DECLINE ──▶ DEAD
-  │         │           │            │           │
-  New       IC > 0.02   Stable       IC < 0.015  Retired
-            verified     production   warning     auto-evict
-```
-
----
-
-## Project Structure
-
-```
-alphacraft/
-├── src/alphacraft/
-│   ├── expression/       # Factor AST, parser, 50+ function library
-│   ├── foundry/          # LLM + GFlowNet + GAN routes + crossover
-│   │   ├── gfn_route/    # GFlowNet for diversity-driven exploration
-│   │   └── gan_route/    # GAN for adversarial factor generation
-│   ├── parliament/       # Bull/Bear/Speaker debate system
-│   ├── memory/           # FactorZoo, KnowledgeGraph, Regime, Crowding
-│   ├── engine/           # Backtest engine (IS/OOS split)
-│   ├── llm/              # LLM client with retry
-│   └── cli.py            # CLI: mine, debate, zoo
-├── web/                  # Streamlit dashboard
-│   ├── app.py            # 4-panel terminal UI
-│   └── assets/style.css  # Dark quant theme
-├── tests/                # 42 tests, 0 warnings
-├── config/default.yaml   # Hydra configuration
-└── README.md
-```
-
----
-
-## Design Principles
-
-1. **Quant-correct dedup**: Structural hashing preserves variable names and parameters — `ts_mean(close, 20)` ≠ `ts_mean(volume, 20)`, unlike AST-topology-only approaches
-2. **IS/OOS split**: Every factor is evaluated on separate train/validation periods. Parliament sees both.
-3. **Neutralization enforced**: FactorAgent prompts require `winsorize` + `group_demean` on every expression
-4. **EMA-tracked lifecycle**: 20-observation minimum before lifecycle transitions, with EMA-weighted IC and volatility checks
-5. **3-route crossover**: LLM (economic intuition) ↔ GFN (diversity) ↔ GAN (throughput) exchange top factors every N rounds
-
----
-
-## Quant Credibility
-
-- **Function catalog** includes regression operators (`ts_slope`, `ts_beta`, `ts_residual`), group operators (`group_demean`, `group_zscore`), robust statistics (`winsorize`, `neutralize`), and path-dependent operators (`ts_drawdown`, `ts_argmax`)
-- **Chinese A-share awareness**: `adj_factor` (复权因子), `limit_up`/`limit_down`, `suspension`, `industry` variables
-- **Transaction cost model**: Configurable stamp duty (印花税 0.05%), commission, slippage
-- **Multiple testing**: Bonferroni/FDR correction aware — EvalAgent threshold set at |IC| > 0.03, not 0.02
-- **Spanning test**: Topology-similar factors in zoo flag redundancy before Parliament convenes
-
----
-
-## CLI Reference
+## Quick Start
 
 ```bash
-# Mine factors from a research direction
-alphacraft mine -d "Low volatility anomaly with quality filter" -n 5 -k 3
+git clone <repo-url>
+cd alphacraft
+uv sync
 
-# Debate a specific factor expression
-alphacraft debate -e "rank(ts_zscore(close, 252))" -r 3
+# Run demo (no API key needed)
+uv run qresearch demo init
+uv run qresearch demo run --scenario healthy
 
-# Inspect the factor zoo
-alphacraft zoo list
-alphacraft zoo info <factor_id>
-alphacraft zoo stats
+# Start API
+uv run qresearch api
+
+# Start UI
+uv run qresearch ui
 ```
 
----
+Open http://127.0.0.1:8501 for the Streamlit UI, http://127.0.0.1:8000/docs for the API docs.
 
-## Built With
+## Research Flow
 
-- **LangGraph** — agent orchestration
-- **PyParsing** — expression grammar
-- **PyTorch** — GFlowNet + GAN neural models
-- **NetworkX** — factor knowledge graph
-- **Plotly** — interactive visualizations
-- **Streamlit** — dashboard
-- **Qlib** (optional) — real market data backtesting
+```
+Research Request → Intake → Memory → Plan → [Human Approval]
+→ Factor Generation → DSL Validator → Executor → Evaluator
+→ PRE_TEST Critic → [Test Approval] → Test → FINAL Critic → Report
+```
 
----
+## Agent Governance
+
+- **LangGraph orchestration** — Manages state, conditional routing, and interrupt/resume
+- **Budget enforcement** — Hard limits on LLM calls, tool calls, candidates, trials, iterations
+- **Approval gates** — Human-in-the-loop at plan and test stages
+- **Checkpoint/Resume** — Restore from any interrupt point without losing state
+
+## Test Isolation (Triple Gate)
+
+1. **Frozen Selection** — Candidate factor spec is locked
+2. **PRE_TEST Critic = READY_FOR_TEST** — All non-test evidence supports proceeding
+3. **Human Test Approval = APPROVED** — Explicit human decision
+
+Any gate missing → `TEST_ACCESS_BLOCKED`. No Test Trial. No Test Artifact.
+
+## Critic Rules (22 deterministic rules)
+
+**Data Quality** (coverage, schema, content hash) · **Leakage** (future data scan, non-overlap) · **Factor Behavior** (direction support) · **Overfitting** (trial budget, selection validation) · **Stability** (Train→Val→Test decay, sign flip) · **Execution** (cost burden, turnover) · **Reproducibility** (artifact hashes, git commit) · **Statistics** (IC/RankIC defined)
+
+## Testing & Coverage
+
+```bash
+uv run pytest -q -ra                    # 470+ tests
+uv run pytest --cov=src/qresearch       # >80% coverage
+uv run ruff check .                     # Lint
+uv run mypy src/qresearch               # Type check
+```
+
+## Known Limitations
+
+- Synthetic/BaoStock data only — not a production market data system
+- No complete corporate action ledger
+- Uses adjusted-return bridge valuation
+- Limit-up/down and market impact modeling is limited
+- No live trading order interface
+- **Not investment advice**
+- DeepSeek only handles planning and explanation
+- Real-world performance depends on data quality and assumptions
 
 ## License
 
-MIT License. See [LICENSE](./LICENSE) for details.
+MIT — See LICENSE file.
 
----
+## Disclaimer
 
-*AlphaCraft is research software. It provides tools for factor discovery and analysis. All trading decisions remain the responsibility of the user.*
+Q-Research is a research infrastructure tool. It does not provide investment advice, does not guarantee profitable strategies, and is not connected to any live trading system.

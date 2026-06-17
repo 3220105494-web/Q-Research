@@ -1,5 +1,6 @@
 """Top-K selection — long-only, cross-sectional per date."""
 import math
+
 import pandas as pd
 
 from qresearch.portfolio.models import PortfolioConfig, TiePolicy

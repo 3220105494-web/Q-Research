@@ -1,11 +1,10 @@
 """Decay curve — IC at multiple holding periods."""
-import numpy as np
 import pandas as pd
 
-from qresearch.evaluation.labels import compute_labels, compute_label_hash
-from qresearch.evaluation.models import ForwardLabelConfig, DecayConfig
 from qresearch.evaluation.alignment import align
 from qresearch.evaluation.daily_ic import compute_daily_ic, summarize_ic
+from qresearch.evaluation.labels import compute_labels
+from qresearch.evaluation.models import DecayConfig, ForwardLabelConfig
 
 
 def compute_decay(

@@ -1,8 +1,9 @@
 """Target weight planner — generates per-instrument-per-cohort weights."""
 import hashlib
+
 import pandas as pd
 
-from qresearch.portfolio.models import PortfolioConfig, TargetWeight
+from qresearch.portfolio.models import PortfolioConfig
 
 
 def build_target_weights(

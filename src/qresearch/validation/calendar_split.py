@@ -1,6 +1,6 @@
 """Walk-forward calendar split using trading sessions."""
 from qresearch.portfolio.calendar import TradingCalendar
-from qresearch.validation.models import WalkForwardConfig, FoldRange
+from qresearch.validation.models import FoldRange, WalkForwardConfig
 
 
 def generate_folds(dates: list, config: WalkForwardConfig) -> list[FoldRange]:

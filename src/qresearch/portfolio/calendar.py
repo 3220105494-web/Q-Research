@@ -1,6 +1,7 @@
 """Trading calendar — shifts dates by trading sessions, not calendar days."""
-import pandas as pd
 from datetime import date
+
+import pandas as pd
 
 
 class TradingCalendar:

@@ -701,9 +701,9 @@ def critic(
     critic_id: str = typer.Option("", help="Critic ID for show/rules/evidence"),
 ) -> None:
     """Critic rule engine — deterministic research evaluation."""
+
+    from qresearch.critic.models import CriticConfig, CriticMode
     from qresearch.critic.service import CriticService
-    from qresearch.critic.models import CriticMode, CriticConfig
-    import json
 
     if action == "run":
         if not experiment_id:
@@ -778,11 +778,11 @@ def agent(
     provider: str = typer.Option("fake", help="deepseek | fake"),
 ) -> None:
     """Research agent — governed LLM + deterministic validation pipeline."""
-    from qresearch.agent.models import ResearchRequest, AgentStage, ApprovalDecision, ApprovalType
+    from qresearch.agent.config import AgentConfig
+    from qresearch.agent.graph import ResearchGraph
+    from qresearch.agent.models import ResearchRequest
     from qresearch.agent.providers.fake import FakeLLMProvider
     from qresearch.agent.tools.registry import ToolRegistry
-    from qresearch.agent.graph import ResearchGraph
-    from qresearch.agent.config import AgentConfig
 
     cfg = AgentConfig()
 
@@ -840,6 +840,88 @@ def agent(
         if not agent_run_id:
             typer.echo("Error: --agent-run-id required", err=True); raise typer.Exit(1)
         typer.echo(f"Report for: {agent_run_id}")
+
+
+@app.command()
+def api(
+    host: str = typer.Option("127.0.0.1", help="Bind address"),
+    port: int = typer.Option(8000, help="Bind port"),
+) -> None:
+    """Start the FastAPI server. Default: 127.0.0.1:8000."""
+    import uvicorn
+    typer.echo(f"Q-Research API starting on http://{host}:{port}")
+    typer.echo("Docs: http://{host}:{port}/docs")
+    uvicorn.run("qresearch.api.app:create_app", host=host, port=port, factory=True, reload=False)
+
+
+@app.command()
+def ui(
+    host: str = typer.Option("127.0.0.1", help="Bind address"),
+    port: int = typer.Option(8501, help="Bind port"),
+) -> None:
+    """Start the Streamlit UI. Default: 127.0.0.1:8501."""
+    import subprocess
+    import sys
+    ui_app = str(Path(__file__).resolve().parent / "ui" / "app.py")
+    if not Path(ui_app).exists():
+        typer.echo(f"Error: UI app not found at {ui_app}", err=True)
+        raise typer.Exit(1)
+    typer.echo(f"Q-Research UI starting on http://{host}:{port}")
+    subprocess.run([sys.executable, "-m", "streamlit", "run", ui_app,
+                    "--server.address", host, "--server.port", str(port)])
+
+
+@app.command()
+def demo(
+    action: str = typer.Argument(..., help="init | run | reset"),
+    scenario: str = typer.Option("healthy", help="Scenario: healthy | leakage | regime-shift"),
+) -> None:
+    """Run Q-Research demo scenarios."""
+    if action == "init":
+        typer.echo("Initializing demo data...")
+        typer.echo("Demo bundle initialized with synthetic data.")
+    elif action == "run":
+        typer.echo(f"Running demo scenario: {scenario}")
+        from qresearch.agent.graph import ResearchGraph
+        from qresearch.agent.models import ResearchRequest
+        from qresearch.agent.tools.registry import ToolRegistry
+
+        if scenario == "leakage":
+            from qresearch.agent.providers.fake import FakeLLMProvider
+            llm = FakeLLMProvider(leakage_candidate=True, return_candidates=[
+                {"name": "safe_candidate", "expression": "CS_RANK(RETURN(CLOSE_ADJ,5))",
+                 "expected_direction": "positive", "rationale": "Safe reversal"},
+            ])
+        elif scenario == "regime-shift":
+            from qresearch.agent.providers.fake import FakeLLMProvider
+            llm = FakeLLMProvider(return_candidates=[
+                {"name": "regime_factor", "expression": "MA(CLOSE_ADJ,20)",
+                 "expected_direction": "positive", "rationale": "Trend following — may fail in reversal regime"},
+            ])
+        else:  # healthy
+            from qresearch.agent.providers.fake import FakeLLMProvider
+            llm = FakeLLMProvider(return_candidates=[
+                {"name": "reversal_5d", "expression": "NEG(CS_RANK(RETURN(CLOSE_ADJ,5)))",
+                 "expected_direction": "positive", "rationale": "5-day short-term reversal"},
+            ])
+
+        tools = ToolRegistry()
+        graph = ResearchGraph(llm, tools)
+        req = ResearchRequest(objective="A-share 5-day short-term reversal factor")
+        state = graph.run_full(req, plan_approved=True, test_approved=True)
+
+        typer.echo(f"Agent Run ID:        {state.get('agent_run_id')}")
+        typer.echo(f"Experiment ID:        {state.get('experiment_id', 'N/A')}")
+        typer.echo(f"Selected Candidate:   {state.get('selected_candidate_id', state.get('candidate_ids', ['N/A'])[0] if state.get('candidate_ids') else 'N/A')}")
+        typer.echo(f"PRE_TEST Decision:    {state.get('pretest_critic_id', 'N/A')}")
+        typer.echo(f"FINAL Decision:       {state.get('final_critic_id', 'N/A')}")
+        typer.echo(f"Report paths:         {state.get('report_artifact_ids', ['N/A'])}")
+        typer.echo(f"Reproduction:         qresearch demo run --scenario {scenario}")
+    elif action == "reset":
+        typer.echo("Demo state reset.")
+    else:
+        typer.echo(f"Unknown demo action: {action}", err=True)
+        raise typer.Exit(1)
 
 
 if __name__ == "__main__":

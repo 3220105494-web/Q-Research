@@ -1,6 +1,6 @@
 """Domain models for factor evaluation."""
-from datetime import datetime
 from enum import StrEnum
+
 from pydantic import BaseModel, Field
 
 

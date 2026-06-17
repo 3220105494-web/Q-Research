@@ -1,13 +1,20 @@
 """Order execution — converts orders to fills or defers."""
 import hashlib
+
 import pandas as pd
-from qresearch.backtest.models import (
-    BacktestConfig, CostConfig, FillRecord, OrderIntent, OrderSide, OrderStatus,
-    PositionLot, LotStatus, ShareMode,
-)
-from qresearch.backtest.costs import compute_buy_costs, compute_sell_costs, buy_fill_price, sell_fill_price
-from qresearch.backtest.sizing import compute_shares
+
 from qresearch.backtest.constraints import check_entry_constraint, check_exit_constraint
+from qresearch.backtest.costs import buy_fill_price, compute_buy_costs, compute_sell_costs, sell_fill_price
+from qresearch.backtest.models import (
+    BacktestConfig,
+    FillRecord,
+    LotStatus,
+    OrderIntent,
+    OrderSide,
+    OrderStatus,
+    PositionLot,
+)
+from qresearch.backtest.sizing import compute_shares
 
 
 def execute_orders(

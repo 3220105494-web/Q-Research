@@ -1,5 +1,4 @@
 """Position valuation using adjusted-return bridge."""
-import pandas as pd
 
 
 def value_position(

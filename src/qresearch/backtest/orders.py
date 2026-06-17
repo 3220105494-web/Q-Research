@@ -1,6 +1,8 @@
 """Order generation from portfolio plan."""
 import hashlib
+
 import pandas as pd
+
 from qresearch.backtest.models import OrderIntent, OrderSide, OrderStatus
 
 

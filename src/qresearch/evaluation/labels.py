@@ -4,6 +4,7 @@ Default: t close signal → t+1 open entry → t+6 open exit (holding=5, lag=1).
 """
 
 import hashlib
+
 import numpy as np
 import pandas as pd
 

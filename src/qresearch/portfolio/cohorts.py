@@ -1,5 +1,6 @@
 """Overlapping cohort scheduler — produces entry/exit dates per signal date."""
 import hashlib
+
 import pandas as pd
 
 from qresearch.portfolio.calendar import TradingCalendar
