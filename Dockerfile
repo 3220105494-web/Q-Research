@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM python:3.11-slim
+FROM python:3.14-slim
 
 # Create non-root user
 RUN useradd --create-home --shell /bin/bash qresearch
