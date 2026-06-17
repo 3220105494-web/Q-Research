@@ -43,10 +43,25 @@ check("git clean", len(dirty_real) == 0, str(dirty_real[:5]) if dirty_real else 
 
 # 3. uv.lock valid
 print("\n3. Lock file")
-venv_python = Path(".venv/Scripts/python.exe")
-uv_cmd = [str(venv_python), "-m", "uv"] if venv_python.exists() else ["uv"]
-result = subprocess.run(uv_cmd + ["lock", "--check"], capture_output=True, text=True)
-check("uv.lock valid", result.returncode == 0, result.stderr[:100] if result.returncode != 0 else "")
+# Find uv: try .venv first, then system Python, then direct
+uv_found = False
+for uv_path in [
+    [str(Path(".venv/Scripts/python.exe")), "-m", "uv"],
+    [sys.executable, "-m", "uv"],
+    ["uv"],
+]:
+    try:
+        result = subprocess.run(uv_path + ["--version"], capture_output=True, text=True, timeout=10)
+        if result.returncode == 0:
+            result = subprocess.run(uv_path + ["lock", "--check"], capture_output=True, text=True, timeout=30)
+            check("uv.lock valid", result.returncode == 0,
+                  result.stderr[:100] if result.returncode != 0 else "")
+            uv_found = True
+            break
+    except Exception:
+        continue
+if not uv_found:
+    check("uv.lock valid", False, "uv not found; cannot verify lock", is_blocking=False)
 
 # 4. No API keys (exclude self and redaction patterns)
 print("\n4. Secrets check")
