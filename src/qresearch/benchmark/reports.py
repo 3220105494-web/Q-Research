@@ -38,6 +38,6 @@ def generate_markdown_report(benchmark_result: Any, baselines: dict, ablated: di
         "",
         "## Notes",
         "- Real-data results are research diagnostics, not investment advice.",
-        "- Config is frozen — no post-test tuning.",
+        "- Config is frozen -- no post-test tuning.",
     ]
     return "\n".join(lines)

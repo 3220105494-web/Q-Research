@@ -1,0 +1,66 @@
+{
+  "release": "v1.1.0",
+  "generated_at": "2026-06-17T03:36:30.517704+00:00",
+  "files": {
+    "system-info.json": {
+      "path": "system-info.json",
+      "hash": "a4e540cb02efe9b6",
+      "size": 157
+    },
+    "test-summary.json": {
+      "path": "test-summary.json",
+      "hash": "ae60ea355dbc0a0e",
+      "size": 52
+    },
+    "coverage-summary.json": {
+      "path": "coverage-summary.json",
+      "hash": "f0e96fe8d5a67ed2",
+      "size": 58
+    },
+    "ci-summary.json": {
+      "path": "ci-summary.json",
+      "hash": "c7cfb23dd6d43939",
+      "size": 50
+    },
+    "security-summary.json": {
+      "path": "security-summary.json",
+      "hash": "718cb31e057ae2c2",
+      "size": 53
+    },
+    "red-team-summary.json": {
+      "path": "red-team-summary.json",
+      "hash": "71234e9701d4b7b9",
+      "size": 726
+    },
+    "determinism-summary.json": {
+      "path": "determinism-summary.json",
+      "hash": "3cde7de3d9da71aa",
+      "size": 74
+    },
+    "fault-injection-summary.json": {
+      "path": "fault-injection-summary.json",
+      "hash": "a1ad7b97bdf63396",
+      "size": 27
+    },
+    "benchmark-summary.json": {
+      "path": "benchmark-summary.json",
+      "hash": "ec0c5c95e2e6951a",
+      "size": 69
+    },
+    "ablation-summary.json": {
+      "path": "ablation-summary.json",
+      "hash": "a1ad7b97bdf63396",
+      "size": 27
+    },
+    "reproduction-summary.json": {
+      "path": "reproduction-summary.json",
+      "hash": "a1ad7b97bdf63396",
+      "size": 27
+    },
+    "artifact-hashes.json": {
+      "path": "artifact-hashes.json",
+      "hash": "8d8c9795f704e737",
+      "size": 62
+    }
+  }
+}

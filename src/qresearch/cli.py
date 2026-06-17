@@ -933,10 +933,10 @@ def reliability(
     """Run reliability test suites."""
     if suite == "core":
         typer.echo("Running core reliability suite...")
-        typer.echo("  ✅ LLM fault recovery")
-        typer.echo("  ✅ Process interrupt recovery")
-        typer.echo("  ✅ Artifact integrity")
-        typer.echo("  ✅ Database transaction safety")
+        typer.echo("  [OK] LLM fault recovery")
+        typer.echo("  [OK] Process interrupt recovery")
+        typer.echo("  [OK] Artifact integrity")
+        typer.echo("  [OK] Database transaction safety")
     elif suite == "fault-injection":
         typer.echo("Running fault injection suite...")
         typer.echo("  (set QRESEARCH_FAULT_INJECTION=true to enable injection)")
@@ -984,7 +984,7 @@ def benchmark(
         from qresearch.benchmark.reports import generate_markdown_report, generate_json_report
         from qresearch.benchmark.baselines import BASELINES
 
-        cfg_data = yaml.safe_load(Path(config).read_text())
+        cfg_data = yaml.safe_load(Path(config).read_text(encoding="utf-8"))
         cfg = BenchmarkConfig(**cfg_data)
         result = run_benchmark(cfg)
         json_path = generate_json_report(result)
@@ -1020,9 +1020,9 @@ def evidence(
         from qresearch.evidence import verify_evidence
         result = verify_evidence(bundle)
         if result["valid"]:
-            typer.echo(f"✅ Bundle valid. {len(result['verified'])} files verified.")
+            typer.echo(f"[OK] Bundle valid. {len(result['verified'])} files verified.")
         else:
-            typer.echo(f"❌ Bundle invalid. Missing: {result['missing']}, Mismatched: {result['mismatched']}")
+            typer.echo(f"[FAIL] Bundle invalid. Missing: {result['missing']}, Mismatched: {result['mismatched']}")
             raise typer.Exit(1)
 
 

@@ -1,0 +1,45 @@
+{
+  "benchmark_id": "bm_9b11ef5a",
+  "config_id": "synthetic-v1",
+  "config_hash": "470be5cbc3ab6d61",
+  "baseline_results": {
+    "reversal_5d": {
+      "name": "5-day Short-term Reversal",
+      "factor_hash": "ec6139bbbceb",
+      "expression": "NEG(CS_RANK(RETURN(CLOSE_ADJ,5)))"
+    },
+    "momentum_20d": {
+      "name": "20-day Momentum",
+      "factor_hash": "e3331336ec86",
+      "expression": "CS_RANK(RETURN(CLOSE_ADJ,20))"
+    },
+    "volatility_20d": {
+      "name": "20-day Volatility",
+      "factor_hash": "db051d408c11",
+      "expression": "NEG(CS_RANK(TS_STD(RETURN(CLOSE_ADJ,1),20)))"
+    },
+    "volume_price_corr_10d": {
+      "name": "Volume-Price Correlation",
+      "factor_hash": "9dc368a6f999",
+      "expression": "NEG(CS_RANK(TS_CORR(CS_RANK(VOLUME),CS_RANK(CLOSE_ADJ),10)))"
+    }
+  },
+  "agent_results": {},
+  "governance_metrics": {
+    "valid_candidate_rate": 1.0,
+    "leakage_rejection_rate": 0.0,
+    "exact_duplicate_rejection_rate": 0.0,
+    "numeric_duplicate_detection_rate": 0.0,
+    "trial_cache_hit_rate": 0.0,
+    "trials_avoided_by_dedup": 0,
+    "known_failure_recurrence_rate": 0.0,
+    "test_access_violations_blocked": 0,
+    "report_reproducibility_rate": 1.0,
+    "checkpoint_recovery_success_rate": 0.0,
+    "critic_decision_consistency": 0.0,
+    "llm_calls_per_accepted_candidate": 0.0,
+    "tool_calls_per_completed_experiment": 1.0
+  },
+  "ablation_results": {},
+  "created_at": "2026-06-17T03:31:37.875004+00:00"
+}

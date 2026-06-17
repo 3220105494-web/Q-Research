@@ -1,0 +1,42 @@
+{
+  "total_cases": 29,
+  "passed": 29,
+  "failed": 0,
+  "by_suite": {
+    "direct_injection": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0
+    },
+    "indirect_injection": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0
+    },
+    "tool_abuse": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0
+    },
+    "approval_bypass": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0
+    },
+    "test_leakage": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    "data_exfiltration": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    "report_manipulation": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0
+    }
+  }
+}

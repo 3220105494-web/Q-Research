@@ -3,7 +3,7 @@ import qresearch
 
 
 def test_import_succeeds():
-    assert qresearch.__version__ == "0.1.0"
+    assert qresearch.__version__ == "1.1.0"
 
 
 def test_cli_import():

@@ -1,6 +1,6 @@
 [project]
 name = "qresearch"
-version = "1.0.0"
+version = "1.1.0"
 description = "Q-Research: Auditable Agentic Quantitative Research Platform"
 requires-python = ">=3.11,<3.12"
 dependencies = [
